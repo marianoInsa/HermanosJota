@@ -267,12 +267,12 @@ flowchart TD
 | D-17 | Fase 3 | Estrategia monorepo en GitHub Actions | Ejecutar `backend` y `client` en paralelo siempre | Resuelta (Opción A) |
 | D-18 | Fase 3 | Organización de workflows | Único `.github/workflows/ci-cd.yml` condicional | Resuelta (Opción A) |
 | D-19 | Fase 3 | Controles SCA / Trivy adicionales | Evaluar inclusión en Fase 3 vs iteración posterior | Resuelta (Opción A) |
-| D-20 | Fase 4 | Servicio de cómputo en Azure | Azure Container Apps (ACA) | Pendiente |
-| D-21 | Fase 4 | Base de datos en producción | Mantener MongoDB Atlas | Pendiente |
-| D-22 | Fase 4 | Infraestructura como Código (IaC) | Plantilla mínima en Bicep (o Terraform) en `infra/` | Pendiente |
-| D-23 | Fase 4 | Visibilidad de paquetes en GHCR | Evaluar público (simple) vs privado (PAT rotado) | Pendiente |
-| D-24 | Fase 4 | Gestión de secretos en Azure | ACA Secrets en MVP (Key Vault si escala) | Pendiente |
-| D-25 | Fase 4 | Región, sizing y política de réplicas | Región cercana a Atlas; `min=1, max=1` si hay estado en RAM | Pendiente |
+| D-20 | Fase 4 | Servicio de cómputo en Azure | Azure Container Apps (ACA) | Resuelta (Opción A) |
+| D-21 | Fase 4 | Base de datos en producción | Mantener MongoDB Atlas | Resuelta (Opción A) |
+| D-22 | Fase 4 | Infraestructura como Código (IaC) | Plantilla mínima en Bicep (o Terraform) en `infra/` | Resuelta (Opción A: Bicep) |
+| D-23 | Fase 4 | Visibilidad de paquetes en GHCR | Evaluar público (simple) vs privado (PAT rotado) | Resuelta (Opción A: Público) |
+| D-24 | Fase 4 | Gestión de secretos en Azure | ACA Secrets en MVP (Key Vault si escala) | Resuelta (Opción A) |
+| D-25 | Fase 4 | Región, sizing y política de réplicas | Región cercana a Atlas; `min=1, max=1` si hay estado en RAM | Resuelta (`brazilsouth`, `0.25 vCPU/0.5Gi`, backend `1/1`, client `0/2`) |
 | D-26 | Fase 5 | Estrategia de entornos | Definir `production` único vs `staging` + `production` | Pendiente |
 | D-27 | Fase 5 | Estrategia de rollout en Azure | Revisión directa por tag `sha-*` (o Blue/Green ACA) | Pendiente |
 | D-28 | Fase 5 | Ejecución de `seed.js` en producción | Solo inicial manual, nunca automático en CD | Pendiente |
