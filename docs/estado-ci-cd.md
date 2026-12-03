@@ -1,7 +1,7 @@
 # Estado CI/CD — Hermanos Jota
 
 **Última actualización:** 2026-12-03
-**Fase actual:** Fase 3 (en progreso — Semgrep SAST y GitHub Actions CI)
+**Fase actual:** Fase 3 completada — listo para Fase 4 (GHCR + Azure + OIDC)
 **Repo:** `marianoInsa/HermanosJota` (rama `main`)
 
 ## Entorno Verificado
@@ -17,7 +17,7 @@
 | Fase 0 | Preparación y habilitadores del código base | Completada |
 | Fase 1 | Contenerización producción y entorno CI | Completada |
 | Fase 2 | Testing (unitario, integración, regresión, E2E) | Completada |
-| Fase 3 | Semgrep SAST y workflow GitHub Actions | En progreso |
+| Fase 3 | Semgrep SAST y workflow GitHub Actions | Completada |
 | Fase 4 | GHCR e infraestructura base en Azure | Pendiente |
 | Fase 5 | Despliegue continuo (CD), smoke test y operación | Pendiente |
 
@@ -60,6 +60,13 @@
   - Prueba negativa E2E (`E2E_BASE_URL=http://127.0.0.1:19999`): falló con exit `1` y generó `playwright-report/index.html` + `trace.zip`, `test-failed-1.png` y `video.webm`.
   - Nota técnica: `ProtectedRoute` redirige a `/` al recargar directo `/mis-compras` si `AuthProvider` aún está en `loading`; el E2E navega vía menú de usuario (sin recarga).
 - `[2026-12-03]` Usuario confirmó eliminación de proyectos previos en Render y Vercel (sin producción activa). Referencias residuales removidas de `backend/app.js` y `client/src/config/api.js`.
+- `[2026-12-03]` Fase 2 subida a `origin/main` (`6790054`).
+- `[2026-12-03]` Gate Fase 3 completado y verificado en GitHub:
+  - Baseline Semgrep local: 2 hallazgos `ERROR` iniciales (`missing-user` en stages `dev` de `backend/Dockerfile` y `client/Dockerfile`) remediados con `USER node`; re-escaneo 0 hallazgos bloqueantes.
+  - Workflow `.github/workflows/ci-cd.yml` y `.semgrepignore` creados; PR #1 (`feat/ci-phase-3`) pasó los 5 jobs en verde (run `47220507624`) y se fusionó en `main` (`3c6d375`).
+  - SARIF (`Semgrep OSS`, `results_count: 0`) aceptado en GitHub Code Scanning.
+  - Branch Protection activado en `main` (`strict: true`, 5 status checks requeridos).
+  - Prueba negativa (PR #3 temporal con fallo E2E intencional, run `47221687883`): bloqueó merge (`MERGE_STATE=BLOCKED`), subió artefacto `playwright-failure-artifacts` y se cerró/eliminó la rama temporal.
 
 ## Próximo Paso
-- Subir Fase 2 a `origin/main`, ejecutar baseline Semgrep local, crear `.github/workflows/ci-cd.yml` en rama de PR y activar Branch Protection en `main`.
+- Iniciar Fase 4: publicar imágenes en GHCR (`ghcr.io`), provisionar infraestructura IaC en Azure Container Apps + OIDC (`azure/login@v2`) y validar despliegue HTTPS inicial.
