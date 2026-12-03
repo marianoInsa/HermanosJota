@@ -15,7 +15,6 @@ const app = express();
 const DEFAULT_CORS_ORIGINS = [
   "http://localhost:3000",
   "http://localhost:8080",
-  "https://hermanos-jota-flame.vercel.app",
 ];
 
 function getCorsOrigins() {

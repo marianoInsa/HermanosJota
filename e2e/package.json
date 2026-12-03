@@ -1,0 +1,12 @@
+{
+  "name": "hermanosjota-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:regression": "playwright test --grep @regression"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0"
+  }
+}

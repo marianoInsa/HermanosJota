@@ -1,7 +1,7 @@
 # Estado CI/CD — Hermanos Jota
 
 **Última actualización:** 2026-12-03
-**Fase actual:** Fase 1 completada — listo para Fase 2
+**Fase actual:** Fase 3 (en progreso — Semgrep SAST y GitHub Actions CI)
 **Repo:** `marianoInsa/HermanosJota` (rama `main`)
 
 ## Entorno Verificado
@@ -16,8 +16,8 @@
 | :--- | :--- | :--- |
 | Fase 0 | Preparación y habilitadores del código base | Completada |
 | Fase 1 | Contenerización producción y entorno CI | Completada |
-| Fase 2 | Testing (unitario, integración, regresión, E2E) | Pendiente |
-| Fase 3 | Semgrep SAST y workflow GitHub Actions | Pendiente |
+| Fase 2 | Testing (unitario, integración, regresión, E2E) | Completada |
+| Fase 3 | Semgrep SAST y workflow GitHub Actions | En progreso |
 | Fase 4 | GHCR e infraestructura base en Azure | Pendiente |
 | Fase 5 | Despliegue continuo (CD), smoke test y operación | Pendiente |
 
@@ -30,6 +30,17 @@
 - `D-06`: Opción A — Inyección runtime `/env-config.js` (`window.__ENV__`) en entrypoint de Nginx.
 - `D-07`: Opción A — Mantener activos estáticos dentro de los contenedores en MVP.
 - `D-08`: Opción A — Dockerfile único multi-stage (`dev` y `prod`) por servicio.
+- `D-09`: Opción A — Jest + Supertest en `backend/`.
+- `D-10`: Opción A — Jest de CRA 5 (`react-scripts test`) con `moduleNameMapper` para `react-router-dom` v7 y polyfill `TextEncoder`/`TextDecoder`.
+- `D-11`: Opción A — `mongo:7` en contenedor para integración/regresión local.
+- `D-12`: Opción A — Claves oficiales de testing Google reCAPTCHA v2 en CI/E2E y mock en unit/integración.
+- `D-13`: Opción A — Suite `@regression` (contratos API, envío gratis >= $100.000, rutas críticas UI).
+- `D-14`: Opción A — Suite completa en cada PR y push a `main`.
+- `D-15`: Opción A — `semgrep/semgrep` Open Source generando `semgrep.sarif` para GitHub Code Scanning.
+- `D-16`: Opción A — Bloquear merge ante hallazgos `ERROR` (`--severity ERROR --error`).
+- `D-17`: Opción A — Jobs de `backend` y `client` en paralelo en cada PR y push a `main`.
+- `D-18`: Opción A — Workflow único `.github/workflows/ci-cd.yml`.
+- `D-19`: Opción A — Diferir `npm audit` / Trivy a iteración posterior.
 
 ## Registro de Progreso
 - `[2026-12-03]` Relevamiento inicial completo y archivo `docs/estado-ci-cd.md` creado. Iniciando Fase 0.
@@ -40,7 +51,15 @@
   - Usuarios no-root confirmados (`uid=1000(node)` en backend, `uid=101(nginx)` en client) y sin `nodemon`/`.env` embebidos.
   - Stack `docker-compose.ci.yml` (`mongo:7` + `backend:prod` + `seed` + `client:prod`) saludable en `:8080`: `/health` 200 (`db: connected`), `/env-config.js` 200, SPA reload `/productos` 200, `/api/productos` 200 (12 productos seeded), `/images/Catalogo/Sofá-Patagonia.png` 200 (`image/png`).
   - Seguridad validada: `POST /api/productos` y `GET /api/users` sin token -> 401; `POST /api/register` con `rol: "administrador"` fuerza `rol: "visitante"`.
+- `[2026-12-03]` Fases 0 y 1 subidas a `origin/main` (commit `8ffeb54`, incluye fix runtime `RECAPTCHA_SITE_KEY` en `ModalRegister.js`). Iniciando Fase 2.
+- `[2026-12-03]` Gate Fase 2 completado y verificado (4 niveles, 0% flakiness en 3 corridas):
+  - Backend unit (`backend/tests/unit/`): 6 suites, 22 tests en verde.
+  - Frontend unit + regresión envío (`client/src/test/`): 5 suites, 14 tests en verde + `CI=true npm run build` sin warnings (`moduleNameMapper` para `react-router-dom` v7 + `TextEncoder`/`TextDecoder`).
+  - Backend integración + `@regression` contra `mongo:7`: 3/3 corridas consecutivas en verde (integración: 3 suites / 9 tests; regresión contratos API: 1 suite / 3 tests).
+  - Playwright E2E + `@regression` contra `docker-compose.ci.yml` (`e2e/`): 3/3 corridas consecutivas en verde (6/6 tests por corrida, ~18–19s).
+  - Prueba negativa E2E (`E2E_BASE_URL=http://127.0.0.1:19999`): falló con exit `1` y generó `playwright-report/index.html` + `trace.zip`, `test-failed-1.png` y `video.webm`.
+  - Nota técnica: `ProtectedRoute` redirige a `/` al recargar directo `/mis-compras` si `AuthProvider` aún está en `loading`; el E2E navega vía menú de usuario (sin recarga).
+- `[2026-12-03]` Usuario confirmó eliminación de proyectos previos en Render y Vercel (sin producción activa). Referencias residuales removidas de `backend/app.js` y `client/src/config/api.js`.
 
 ## Próximo Paso
-- Iniciar Fase 2: configurar Jest + Supertest en `backend/`, validar tests en `client/`, crear suite `@regression` y Playwright E2E en `e2e/` contra `docker-compose.ci.yml`.
-- Nota para agentes en Windows: iniciar `podman machine start podman-machine` antes de usar `podman compose`.
+- Subir Fase 2 a `origin/main`, ejecutar baseline Semgrep local, crear `.github/workflows/ci-cd.yml` en rama de PR y activar Branch Protection en `main`.

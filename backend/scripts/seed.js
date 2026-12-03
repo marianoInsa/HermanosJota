@@ -112,8 +112,12 @@ async function seed() {
   await mongoose.disconnect();
 }
 
-seed().catch(async (error) => {
-  console.error("Seed falló:", error.message);
-  await mongoose.disconnect().catch(() => {});
-  process.exit(1);
-});
+if (require.main === module) {
+  seed().catch(async (error) => {
+    console.error("Seed falló:", error.message);
+    await mongoose.disconnect().catch(() => {});
+    process.exit(1);
+  });
+}
+
+module.exports = { slugify, categoryFor, CATEGORIES, seed };

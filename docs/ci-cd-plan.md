@@ -256,12 +256,12 @@ flowchart TD
 | D-06 | Fase 1 | Configuración runtime de `REACT_APP_RECAPTCHA_SITE_KEY` | Inyectar `/env-config.js` en arranque del contenedor | Resuelta (Opción A) |
 | D-07 | Fase 1 | Alojamiento de activos estáticos pesados | Mantener en contenedores en MVP | Resuelta (Opción A) |
 | D-08 | Fase 1 | Organización de Dockerfiles dev vs prod | Multi-stage único con targets `dev` y `prod` | Resuelta (Opción A) |
-| D-09 | Fase 2 | Test runner en Backend | Jest + Supertest | Pendiente |
-| D-10 | Fase 2 | Test runner en Frontend | Validar Jest (CRA 5) vs migración a Vitest | Pendiente |
-| D-11 | Fase 2 | MongoDB para tests de integración locales | `mongo:7` en Docker (paridad con CI) | Pendiente |
-| D-12 | Fase 2 | Manejo de reCAPTCHA en Integración y E2E | Claves oficiales de testing de Google v2 en CI/E2E | Pendiente |
-| D-13 | Fase 2 | Alcance de la suite de regresión | Contratos API + flujos/rutas críticas funcionales | Pendiente |
-| D-14 | Fase 2 | Cadencia de E2E y Regresión | Suite completa en cada PR a `main` (si < 5 min) | Pendiente |
+| D-09 | Fase 2 | Test runner en Backend | Jest + Supertest | Resuelta (Opción A) |
+| D-10 | Fase 2 | Test runner en Frontend | Validar Jest (CRA 5) vs migración a Vitest | Resuelta (Opción A) |
+| D-11 | Fase 2 | MongoDB para tests de integración locales | `mongo:7` en Docker (paridad con CI) | Resuelta (Opción A) |
+| D-12 | Fase 2 | Manejo de reCAPTCHA en Integración y E2E | Claves oficiales de testing de Google v2 en CI/E2E | Resuelta (Opción A) |
+| D-13 | Fase 2 | Alcance de la suite de regresión | Contratos API + flujos/rutas críticas funcionales | Resuelta (Opción A) |
+| D-14 | Fase 2 | Cadencia de E2E y Regresión | Suite completa en cada PR a `main` (si < 5 min) | Resuelta (Opción A) |
 | D-15 | Fase 3 | Modalidad de Semgrep | `semgrep/semgrep` Open Source + SARIF en GitHub | Pendiente |
 | D-16 | Fase 3 | Política de bloqueo SAST | Bloquear `ERROR` tras remediación inicial | Pendiente |
 | D-17 | Fase 3 | Estrategia monorepo en GitHub Actions | Ejecutar `backend` y `client` en paralelo siempre | Pendiente |
