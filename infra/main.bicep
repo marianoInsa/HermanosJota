@@ -96,6 +96,9 @@ resource ficMain 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIden
 resource ficProduction 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
   parent: ghaIdentity
   name: 'github-env-production'
+  dependsOn: [
+    ficMain
+  ]
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
     subject: 'repo:${githubOwner}/${githubRepo}:environment:Production'
@@ -126,7 +129,7 @@ resource backendApp 'Microsoft.App/containerApps@2024-03-01' = {
     managedEnvironmentId: managedEnv.id
     workloadProfileName: 'Consumption'
     configuration: {
-      activeRevisionsMode: 'Multiple'
+      activeRevisionsMode: 'Single'
       ingress: {
         external: false
         targetPort: 4000
@@ -218,7 +221,7 @@ resource clientApp 'Microsoft.App/containerApps@2024-03-01' = {
     managedEnvironmentId: managedEnv.id
     workloadProfileName: 'Consumption'
     configuration: {
-      activeRevisionsMode: 'Multiple'
+      activeRevisionsMode: 'Single'
       ingress: {
         external: true
         targetPort: 8080

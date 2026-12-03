@@ -75,5 +75,11 @@
   - Prueba negativa (PR #3 temporal con fallo E2E intencional, run `47221687883`): bloqueó merge (`MERGE_STATE=BLOCKED`), subió artefacto `playwright-failure-artifacts` y se cerró/eliminó la rama temporal.
 - `[2026-12-03]` Optimización job E2E (PR #4 `5956685`): ejecución en `mcr.microsoft.com/playwright:v1.65.2-noble` (`--network host`, `--ipc=host`) + `paths-ignore` (`docs/**`, `**.md`) en `push` a `main`. Job E2E bajó de ~5m 22s (`228s` install) a **2m 6s** (`2s` npm + `42s` pull+tests) en run `47226368471`.
 
+- `[2026-12-03]` Gate Fase 4 ejecutado:
+  - Imágenes publicadas en GHCR (`ghcr.io/marianoinsa/hermanosjota-backend:sha-93f8611` y `hermanosjota-client:sha-93f8611` + `latest`) con pull anónimo verificado.
+  - Infraestructura Bicep desplegada en `rg-hermanosjota-prod` (`brazilsouth`): ACA `hermanosjota-env`, `hermanosjota-backend` (`external: false`), `hermanosjota-client` (`https://hermanosjota-client.calmbeach-1570bf4d.brazilsouth.azurecontainerapps.io`), UAMI `hermanosjota-gha-oidc` (`3646dde2-4557-4229-8833-7a16e690c4b9`).
+  - Secretos/variables de environment `Production` configurados y login OIDC verificado en GitHub Actions (`Verify Azure OIDC` en verde, run `47230735122`).
+  - Bloqueo externo detectado en vivo: `hermanosjota-backend` no conecta a MongoDB Atlas (`IP whitelist`). Requiere habilitar `0.0.0.0/0` en MongoDB Atlas -> Network Access para completar smoke test HTTPS de Fase 4.
+
 ## Próximo Paso
-- Validar `infra/main.bicep`, abrir PR `feat/infra-phase-4`, fusionar a `main` para publicar en GHCR, provisionar Azure (`rg-hermanosjota-prod`) y validar OIDC + HTTPS en vivo.
+- Usuario: habilitar `0.0.0.0/0` en MongoDB Atlas Network Access y confirmar para re-verificar `GET https://hermanosjota-client.calmbeach-1570bf4d.brazilsouth.azurecontainerapps.io/health` (200) y cerrar Fase 4 antes de Fase 5.

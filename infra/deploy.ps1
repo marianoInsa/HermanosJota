@@ -54,19 +54,27 @@ $clientImage = "ghcr.io/marianoinsa/hermanosjota-client:$ImageTag"
 $templateFile = Join-Path $PSScriptRoot "main.bicep"
 
 Write-Host "Desplegando infraestructura Bicep ($ImageTag)..."
-$outputs = az deployment group create `
-  --resource-group $ResourceGroup `
-  --template-file $templateFile `
-  --parameters `
-    location=$Location `
-    backendImage=$backendImage `
-    clientImage=$clientImage `
-    mongoUri=$mongoUri `
-    jwtSecret=$jwtSecret `
-    recaptchaSecret=$recaptchaSecret `
-    recaptchaSiteKey=$recaptchaSiteKey `
-  --query "properties.outputs" `
-  -o json | ConvertFrom-Json
+$tmpParams = [System.IO.Path]::GetTempFileName()
+try {
+  @{
+    location         = @{ value = $Location }
+    backendImage     = @{ value = $backendImage }
+    clientImage      = @{ value = $clientImage }
+    mongoUri         = @{ value = $mongoUri }
+    jwtSecret        = @{ value = $jwtSecret }
+    recaptchaSecret  = @{ value = $recaptchaSecret }
+    recaptchaSiteKey = @{ value = $recaptchaSiteKey }
+  } | ConvertTo-Json -Depth 4 | Set-Content -Path $tmpParams -Encoding UTF8
+
+  $outputs = az deployment group create `
+    --resource-group $ResourceGroup `
+    --template-file $templateFile `
+    --parameters "@$tmpParams" `
+    --query "properties.outputs" `
+    -o json | ConvertFrom-Json
+} finally {
+  Remove-Item -Path $tmpParams -Force -ErrorAction SilentlyContinue
+}
 
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
