@@ -262,11 +262,11 @@ flowchart TD
 | D-12 | Fase 2 | Manejo de reCAPTCHA en Integración y E2E | Claves oficiales de testing de Google v2 en CI/E2E | Resuelta (Opción A) |
 | D-13 | Fase 2 | Alcance de la suite de regresión | Contratos API + flujos/rutas críticas funcionales | Resuelta (Opción A) |
 | D-14 | Fase 2 | Cadencia de E2E y Regresión | Suite completa en cada PR a `main` (si < 5 min) | Resuelta (Opción A) |
-| D-15 | Fase 3 | Modalidad de Semgrep | `semgrep/semgrep` Open Source + SARIF en GitHub | Pendiente |
-| D-16 | Fase 3 | Política de bloqueo SAST | Bloquear `ERROR` tras remediación inicial | Pendiente |
-| D-17 | Fase 3 | Estrategia monorepo en GitHub Actions | Ejecutar `backend` y `client` en paralelo siempre | Pendiente |
-| D-18 | Fase 3 | Organización de workflows | Único `.github/workflows/ci-cd.yml` condicional | Pendiente |
-| D-19 | Fase 3 | Controles SCA / Trivy adicionales | Evaluar inclusión en Fase 3 vs iteración posterior | Pendiente |
+| D-15 | Fase 3 | Modalidad de Semgrep | `semgrep/semgrep` Open Source + SARIF en GitHub | Resuelta (Opción A) |
+| D-16 | Fase 3 | Política de bloqueo SAST | Bloquear `ERROR` tras remediación inicial | Resuelta (Opción A) |
+| D-17 | Fase 3 | Estrategia monorepo en GitHub Actions | Ejecutar `backend` y `client` en paralelo siempre | Resuelta (Opción A) |
+| D-18 | Fase 3 | Organización de workflows | Único `.github/workflows/ci-cd.yml` condicional | Resuelta (Opción A) |
+| D-19 | Fase 3 | Controles SCA / Trivy adicionales | Evaluar inclusión en Fase 3 vs iteración posterior | Resuelta (Opción A) |
 | D-20 | Fase 4 | Servicio de cómputo en Azure | Azure Container Apps (ACA) | Pendiente |
 | D-21 | Fase 4 | Base de datos en producción | Mantener MongoDB Atlas | Pendiente |
 | D-22 | Fase 4 | Infraestructura como Código (IaC) | Plantilla mínima en Bicep (o Terraform) en `infra/` | Pendiente |

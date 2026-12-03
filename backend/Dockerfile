@@ -4,7 +4,8 @@ WORKDIR /app
 FROM base AS dev
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
-COPY . .
+COPY --chown=node:node . .
+USER node
 EXPOSE 4000
 CMD ["npm", "run", "dev"]
 
