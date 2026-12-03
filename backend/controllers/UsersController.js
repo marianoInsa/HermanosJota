@@ -59,7 +59,7 @@ exports.login = async (req, res) => {
 
 // REGISTRO
 exports.register = async (req, res) => {
-  const { nombre, email, password, rol } = req.body;
+  const { nombre, email, password } = req.body;
 
   try {
     const existe = await User.findOne({ email });
@@ -78,7 +78,7 @@ exports.register = async (req, res) => {
       nombreCompleto: nombre,
       email,
       clave: hashedPassword, // Guardamos el hash, no el password original
-      rol: rol || "visitante",
+      rol: "visitante",
     });
 
     await nuevoUsuario.save(); //como intervinimos los datos, usamos save() en vez de create()
@@ -131,15 +131,25 @@ exports.getUsuario = async (req, res) => {
 
 exports.actualizarUsuario = async (req, res) => {
   try {
-    const updates = { ...req.body };
-
-    if (updates.clave && updates.clave.trim() !== "") {
-      updates.clave = await bcrypt.hash(updates.clave, 10);
-    } else {
-      delete updates.clave;
+    const allowedFields = [
+      "nombreCompleto",
+      "dni",
+      "telefono",
+      "direccionCalle",
+      "direccionLocalidad",
+      "direccionProvincia",
+      "direccionPais",
+    ];
+    const updates = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
     }
 
-    delete updates.email;
+    if (typeof req.body.clave === "string" && req.body.clave.trim() !== "") {
+      updates.clave = await bcrypt.hash(req.body.clave, 10);
+    }
 
     const usuario = await User.findByIdAndUpdate(req.user.id, updates, { new: true }).select("-clave");
 
@@ -149,6 +159,19 @@ exports.actualizarUsuario = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Error al actualizar usuario" });
+  }
+};
+
+exports.getUsuarioById = async (req, res) => {
+  try {
+    const usuario = await User.findById(req.params.id).select("-clave");
+    if (!usuario) {
+      return res.status(404).json({ error: "Usuario no encontrado" });
+    }
+    res.json(usuario);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Error al obtener usuario" });
   }
 };
 

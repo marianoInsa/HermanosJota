@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import "../styles/AdminList.css";
 import { API_BASE_URL } from '../config/api';
 
@@ -6,11 +6,7 @@ const AdminCategoriasList = ({ showToast, onAddCategoryClick, onEditCategory }) 
   const [categorias, setCategorias] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchCategorias();
-  }, []);
-
-  const fetchCategorias = async () => {
+  const fetchCategorias = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/categories`);
       if (response.ok) {
@@ -29,13 +25,20 @@ const AdminCategoriasList = ({ showToast, onAddCategoryClick, onEditCategory }) 
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
+
+  useEffect(() => {
+    fetchCategorias();
+  }, [fetchCategorias]);
 
   const handleDelete = async (id) => {
     if (window.confirm("¿Estás seguro de que quieres eliminar esta categoría?")) {
       try {
+        const token = localStorage.getItem("token");
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
         const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
-          method: 'DELETE'
+          method: 'DELETE',
+          headers,
         });
 
         if (response.ok) {

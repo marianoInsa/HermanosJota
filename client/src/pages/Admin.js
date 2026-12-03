@@ -1,7 +1,6 @@
 import React, { useState, useContext } from "react";
 import "../styles/AdminPage.css";
 import AdminProductForm from "../components/AdminProductForm";
-import AdminUserForm from "../components/AdminUserForm";
 import AdminCompras from "../components/AdminCompras";
 import AdminUser from "../components/AdminUser";
 import AdminProductList from "../components/AdminProductList";

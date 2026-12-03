@@ -95,11 +95,17 @@ const AdminCategoriaForm = ({ editMode = false, inPanel = false, showToast, cate
 
       const method = editMode && categoriaId ? "PUT" : "POST";
 
+      const token = localStorage.getItem("token");
+      const headers = {
+        "Content-Type": "application/json",
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
       const response = await fetch(url, {
         method: method,
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         body: JSON.stringify(categoria),
       });
 

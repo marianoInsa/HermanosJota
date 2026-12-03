@@ -1,5 +1,7 @@
 const express = require("express");
 const router = express.Router();
+const verificarToken = require("../middlewares/verificarToken");
+const verificarRol = require("../middlewares/verificarRol");
 
 const {
   getAllCategories,
@@ -11,8 +13,8 @@ const {
 
 router.get("/", getAllCategories);
 router.get("/:id", getCategoryById);
-router.post("/", createCategory);
-router.put("/:id", updateCategory);
-router.delete("/:id", deleteCategory);
+router.post("/", verificarToken, verificarRol("administrador", "editor"), createCategory);
+router.put("/:id", verificarToken, verificarRol("administrador", "editor"), updateCategory);
+router.delete("/:id", verificarToken, verificarRol("administrador", "editor"), deleteCategory);
 
 module.exports = router;

@@ -21,7 +21,9 @@ const AdminUserForm = ({ editMode = false }) => {
     if (editMode && id) {
       const fetchUser = async () => {
         try {
-          const response = await fetch(`${API_BASE_URL}/users/${id}`);
+          const token = localStorage.getItem("token");
+          const headers = token ? { Authorization: `Bearer ${token}` } : {};
+          const response = await fetch(`${API_BASE_URL}/users/${id}`, { headers });
           if (!response.ok) throw new Error("Error cargando usuario");
           const data = await response.json();
           setUser(data);
@@ -53,11 +55,17 @@ const AdminUserForm = ({ editMode = false }) => {
 
       const method = editMode ? "PUT" : "POST";
 
+      const token = localStorage.getItem("token");
+      const headers = {
+        "Content-Type": "application/json",
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
       const response = await fetch(url, {
         method,
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         body: JSON.stringify(user),
       });
 
@@ -79,10 +87,13 @@ const AdminUserForm = ({ editMode = false }) => {
     if (!window.confirm("¿Seguro que deseas eliminar este usuario?")) return;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+      const token = localStorage.getItem("token");
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const res = await fetch(`${API_BASE_URL}/users/${id}`, {
         method: "DELETE",
+        headers,
       });
-      if (!response.ok) throw new Error("Error al eliminar usuario");
+      if (!res.ok) throw new Error("Error al eliminar usuario");
       navigate("/usuarios");
     } catch (error) {
       alert(error.message);

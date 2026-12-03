@@ -4,9 +4,10 @@ import slide1 from '../images/Home/slide1.png';
 import slide2 from '../images/Home/slide2.png';
 import slide3 from '../images/Home/slide3.png';
 
+const slides = [slide1, slide2, slide3];
+
 function HomeCarousel() {
   const [currentSlide, setCurrentSlide] = useState(0);
-    const slides = [slide1, slide2, slide3];
     const slideTime = 6000; // 6 segundos
     const carruselRef = useRef(null);
   //Carrusel de slides inicial

@@ -3,7 +3,6 @@ import "../styles/HeaderFooter.css";
 import { API_BASE_URL } from "../config/api";
 
 function ModalLogin({ show, onClose, onLogin, onShowRegister, onShowForgot }) {
-  const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -11,10 +10,8 @@ function ModalLogin({ show, onClose, onLogin, onShowRegister, onShowForgot }) {
   const [showPassword1, setShowPassword1] = useState(false);
 
   useEffect(() => {
-    const nombreGuardado = localStorage.getItem("nombreUsuario");
     const emailGuardado = localStorage.getItem("emailUsuario");
 
-    if (nombreGuardado) setNombre(nombreGuardado);
     if (emailGuardado) setEmail(emailGuardado);
   }, [show]);
 

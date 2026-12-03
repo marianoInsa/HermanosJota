@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect } from "react";
 import "../styles/MisComprasUsuario.css";
 import { API_BASE_URL } from "../config/api";
-import { AuthContext } from "../context/AuthContext"; 
 import { useNavigate } from "react-router-dom";
 import ModalCancelarPedido from "../components/ModalCancelarPedido";
 
 function MisComprasUsuario() {
-  const { usuario } = useContext(AuthContext); 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const navigate = useNavigate();

@@ -1,13 +1,12 @@
 const express = require("express");
 const router = express.Router();
 
-
-let carritos = {};
+const carritos = new Map();
 
 // Obtener carrito
 router.get("/:usuario", (req, res) => {
   const { usuario } = req.params;
-  const carritoUsuario = carritos[usuario] || [];
+  const carritoUsuario = carritos.get(usuario) || [];
   res.json(carritoUsuario);
 });
 
@@ -19,14 +18,14 @@ router.post("/:usuario", (req, res) => {
     return res.status(400).json({ error: "El carrito debe ser un array" });
   }
 
-  carritos[usuario] = carrito;
-  res.json({ success: true, carrito: carritos[usuario] });
+  carritos.set(usuario, carrito);
+  res.json({ success: true, carrito: carritos.get(usuario) });
 });
 
 // Vaciar carrito
 router.delete("/:usuario", (req, res) => {
   const { usuario } = req.params;
-  carritos[usuario] = [];
+  carritos.set(usuario, []);
   res.json({ success: true });
 });
 

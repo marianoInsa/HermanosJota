@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext, useCallback } from "react";
 // import { useNavigate } from "react-router-dom";
 import "../styles/AdminUser.css";
 import { AuthContext } from "../context/AuthContext";
@@ -15,7 +15,7 @@ const AdminUser = () => {
   const emailAdmin = usuario?.email;
   const rolAdmin = usuario?.rol;
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE_URL}/users`, {
@@ -30,7 +30,7 @@ const AdminUser = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     if (!usuario || !token) {
@@ -38,7 +38,7 @@ const AdminUser = () => {
       return;
     }
     fetchUsers();
-  }, [usuario, token]);
+  }, [usuario, token, fetchUsers]);
 
   const handleDelete = async (userId) => {
     if (rolAdmin !== "administrador") {

@@ -9,7 +9,6 @@ import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import PerfilUsuario from "./pages/PerfilUsuario";
 import MisComprasUsuario from "./pages/MisComprasUsuario";
-import DetalleCompra from "./pages/DetalleCompra";
 import ProductDetail from "./components/ProductDetail";
 import Contacto from "./pages/Contacto";
 import Carrito from "./pages/Carrito";
@@ -128,7 +127,9 @@ function App() {
             <Route
               path="/admin/detalle-compra/:id"
               element={
-               <AdminDetalleCompra />              
+                <ProtectedRoute adminOnly>
+                  <AdminDetalleCompra />
+                </ProtectedRoute>
               }
             />
 

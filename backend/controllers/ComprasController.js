@@ -69,10 +69,29 @@ exports.crearCompra = async (req, res) => {
       });
     }
 
-    const compraData = {
-      ...req.body,
-      usuarioId
-    };
+    const COMPRA_ALLOWED_FIELDS = [
+      "nombreCompleto",
+      "dni",
+      "email",
+      "telefono",
+      "direccionCalle",
+      "direccionLocalidad",
+      "direccionProvincia",
+      "direccionPais",
+      "codigoPostal",
+      "pago",
+      "productos",
+      "subtotal",
+      "costoEnvio",
+      "total",
+      "nota",
+    ];
+    const compraData = { usuarioId };
+    for (const field of COMPRA_ALLOWED_FIELDS) {
+      if (req.body[field] !== undefined) {
+        compraData[field] = req.body[field];
+      }
+    }
 
     // Validación de productos
     for (let producto of compraData.productos) {

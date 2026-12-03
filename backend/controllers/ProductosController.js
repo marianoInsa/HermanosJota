@@ -41,6 +41,48 @@ const getProductoPorId = async (req, res) => {
   }
 };
 
+const PRODUCT_UPDATABLE_FIELDS = [
+  "titulo",
+  "descripcion",
+  "Precio",
+  "categoria",
+  "medidas",
+  "materiales",
+  "acabado",
+  "peso",
+  "capacidad",
+  "tapizado",
+  "confort",
+  "almacenamiento",
+  "cables",
+  "extension",
+  "carga_max",
+  "caracteristicas",
+  "regulacion",
+  "certificacion",
+  "apilables",
+  "incluye",
+  "rotacion",
+  "garantia",
+  "estructura",
+  "sostenibilidad",
+  "colchon",
+  "masVendidos",
+  "stock",
+  "imagen",
+  "imagenHover",
+];
+
+function pickProductFields(body) {
+  const picked = {};
+  for (const field of PRODUCT_UPDATABLE_FIELDS) {
+    if (body[field] !== undefined) {
+      picked[field] = body[field];
+    }
+  }
+  return picked;
+}
+
 // POST crear nuevo producto
 const postProducto = async (req, res) => {
   try {
@@ -71,7 +113,9 @@ const postProducto = async (req, res) => {
       return res.status(400).json({ error: "Ya existe un producto con este ID personalizado" });
     }
 
+    const camposOpcionales = pickProductFields(req.body);
     const nuevoProducto = new Producto({
+      ...camposOpcionales,
       titulo: titulo.trim(),
       Precio: parseFloat(Precio),
       stock: parseInt(stock) || 0,
@@ -98,17 +142,19 @@ const updateProducto = async (req, res) => {
       }
     }
 
+    const updates = pickProductFields(req.body);
+
     let productoActualizado;
     if (req.params.id.match(/^[0-9a-fA-F]{24}$/)) {
       productoActualizado = await Producto.findByIdAndUpdate(
         req.params.id,
-        req.body,
+        updates,
         { new: true, runValidators: true }
       ).populate('categoria');
     } else {
       productoActualizado = await Producto.findOneAndUpdate(
         { id: req.params.id },
-        req.body,
+        updates,
         { new: true, runValidators: true }
       ).populate('categoria');
     }

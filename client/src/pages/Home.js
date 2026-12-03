@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import '../styles/Home.css';
 //Carrusel inicial con slides:
-import Carrusel_Home from '../components/Carousel'
+import CarruselHome from '../components/Carousel'
 //inspiraciones
 import inspo1 from '../images/Home/inspiracion1.png'
 import inspo2 from '../images/Home/inspiracion2.png'
@@ -11,15 +11,13 @@ import aceite from '../images/Home/aceite-lino.png'
 import cera from '../images/Home/cera-abejas.jpeg'
 import tintes from '../images/Home/tintes-vegetales.jpg'
 //principios
-import Carrusel_Principios from '../components/ListNavegable'
+import CarruselPrincipios from '../components/ListNavegable'
 import { API_BASE_URL } from '../config/api';
 import ProductList from '../components/ProductList';
 import { useCarrito } from '../context/CarritoContext'; // 
 
 function Home() {
   const [productos, setProductos] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   
 
   const { agregarProducto } = useCarrito();
@@ -46,14 +44,10 @@ function Home() {
       }));
       //guardamos los productos con las nuevas url
       setProductos(productosConUrl);
-      //Actualiza estado loading para mostrar un cartel de "Cargando…"
-      setLoading(false);
     })
     //Si en cualquier parte del proceso hubo un error, entra acá
     .catch(err => {
       console.error(err);
-      setError(err.message || "Error al cargar los productos");
-      setLoading(false);
     });
   }, []);
   console.log("Productos en render:", productos);
@@ -77,7 +71,7 @@ function Home() {
     
   return (
     <main>
-       <Carrusel_Home />
+       <CarruselHome />
        
         {/* Best Sellers */}
         <section className="secc-vendidos">
@@ -165,7 +159,7 @@ function Home() {
           />
         </section>
         
-        <Carrusel_Principios />
+        <CarruselPrincipios />
     </main>
   );
 }

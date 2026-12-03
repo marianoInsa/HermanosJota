@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import "../styles/ModalCancelarPedido.css";
 
 function ModalCancelarPedido({ abierto, onClose, onConfirmar }) {
-    const [mostrarPopup, setMostrarPopup] = useState(false);
     const [motivo, setMotivo] = useState("");
     
     const motivosCancelacion = [

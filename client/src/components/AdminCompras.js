@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext, useCallback } from "react";
 import "../styles/AdminCompras.css";
 import { AuthContext } from "../context/AuthContext";
 import { API_BASE_URL } from "../config/api";
@@ -15,7 +15,7 @@ const AdminCompras = () => {
   const { usuario } = useContext(AuthContext);
   const token = localStorage.getItem("token");
 
-  const fetchCompras = async () => {
+  const fetchCompras = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE_URL}/compras/admin/todas`, {
@@ -32,7 +32,7 @@ const AdminCompras = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     if (!usuario || !token) {
@@ -42,7 +42,7 @@ const AdminCompras = () => {
     }
     
     fetchCompras();
-  }, [usuario, token]);
+  }, [usuario, token, fetchCompras]);
 
   //  Filtrar y ordenar compras con estructura actual
   const comprasFiltradas = compras

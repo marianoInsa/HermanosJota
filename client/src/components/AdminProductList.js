@@ -41,8 +41,11 @@ setProductos(productosConUrls);
   const eliminarProducto = async (id) => {
     if (window.confirm("¿Estás seguro de que quieres eliminar este producto?")) {
       try {
+        const token = localStorage.getItem("token");
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
         const response = await fetch(`${API_BASE_URL}/productos/${id}`, {
           method: "DELETE",
+          headers,
         });
 
         if (!response.ok) throw new Error("Error al eliminar producto");

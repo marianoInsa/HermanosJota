@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import "../styles/HeaderFooter.css";
 import { validarEmail } from "../utils/validarEmail";
 import ReCaptchaCheckbox from "./ReCaptchaCheckbox";
-import { API_BASE_URL } from "../config/api";
+import { API_BASE_URL, RECAPTCHA_SITE_KEY } from "../config/api";
 
 function ModalRegister({ show, onClose, onLogin, onShowLogin }) {
   const [nombre, setNombre] = useState("");
@@ -167,7 +167,7 @@ function ModalRegister({ show, onClose, onLogin, onShowLogin }) {
           {showCaptcha && (
             <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
               <ReCaptchaCheckbox
-                siteKey={process.env.REACT_APP_RECAPTCHA_SITE_KEY}
+                siteKey={RECAPTCHA_SITE_KEY}
                 onVerify={handleCaptchaVerify}
               />
               {errors.captcha && (

@@ -1,0 +1,67 @@
+services:
+  mongo:
+    image: docker.io/library/mongo:7
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" | grep 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  backend:
+    build:
+      context: ./backend
+      target: prod
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      PORT: "4000"
+      MONGO_URI: "mongodb://mongo:27017/hermanosjota_ci"
+      JWT_SECRET: "${JWT_SECRET:-ci-test-jwt-secret}"
+      RECAPTCHA_SECRET: "${RECAPTCHA_SECRET:-6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-admin@hermanosjota.local}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-Admin1234!}"
+      CORS_ORIGINS: "http://localhost:8080,http://client:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  seed:
+    build:
+      context: ./backend
+      target: prod
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      MONGO_URI: "mongodb://mongo:27017/hermanosjota_ci"
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-admin@hermanosjota.local}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-Admin1234!}"
+    command: ["node", "scripts/seed.js"]
+    restart: "no"
+
+  client:
+    build:
+      context: ./client
+      target: prod
+    depends_on:
+      backend:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"
+    environment:
+      BACKEND_URL: "http://backend:4000"
+      REACT_APP_API_URL: "/api"
+      REACT_APP_RECAPTCHA_SITE_KEY: "${REACT_APP_RECAPTCHA_SITE_KEY:-6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI}"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { useTheme } from "../context/ThemeContext";
@@ -26,7 +26,6 @@ function Header() {
 
   const userMenuRef = useRef(null);
   const navigate = useNavigate();
-  const location = useLocation();
 
   // Detectar cambios de tamaño de pantalla
   useEffect(() => {

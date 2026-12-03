@@ -70,55 +70,9 @@ function DetalleCompra() {
     );
   }
 
-  const formatearEstado = (estado) => {
-      const estados = {
-        pendiente: "Pendiente",
-        confirmado: "Confirmado", 
-        preparando: "Preparando",
-        enviado: "En camino",
-        entregado: "Entregado",
-        cancelado: "Cancelado"
-      };
-      return estados[estado] || estado;
-    };
-  
     const handleCancelarPedido = (compra) => {
       setCompraSeleccionada(compra);
       setModalAbierto(true);
-    };
-  
-    const handleConfirmarCancelacion = async (motivo) => {
-      try {
-        const token = localStorage.getItem("token");
-        const res = await fetch(`${API_BASE_URL}/compras/${compraSeleccionada._id}/estado`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ estado: "cancelado" }),
-        });
-  
-        if (res.ok) {
-          // Actualizar el estado localmente
-          setCompra(prevCompras => 
-            prevCompras.map(compra => 
-              compra._id === compraSeleccionada._id 
-                ? { ...compra, estado: "cancelado" }
-                : compra
-            )
-          );
-          alert("Pedido cancelado exitosamente");
-        } else {
-          alert("Error al cancelar el pedido");
-        }
-      } catch (err) {
-        console.error(err);
-        alert("Error al cancelar el pedido");
-      } finally {
-        setModalAbierto(false);
-        setCompraSeleccionada(null);
-      }
     };
   
 

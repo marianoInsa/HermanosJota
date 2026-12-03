@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import ReCaptchaCheckbox from "./ReCaptchaCheckbox";
-import { API_BASE_URL } from '../config/api';
+import { API_BASE_URL, RECAPTCHA_SITE_KEY } from '../config/api';
 
 // para el estado inicial se puede tomar los datos del localStorage
 
@@ -332,7 +332,7 @@ export default function ContactForm() {
       {showCaptcha && (
         <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
           <ReCaptchaCheckbox
-            siteKey={process.env.REACT_APP_RECAPTCHA_SITE_KEY}
+            siteKey={RECAPTCHA_SITE_KEY}
             onVerify={handleCaptchaVerify}
           />
           {errors.captcha && (

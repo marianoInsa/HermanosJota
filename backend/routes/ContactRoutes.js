@@ -1,6 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const verifyCaptcha = require("../middlewares/recaptchaMiddleware");
+const verificarToken = require("../middlewares/verificarToken");
+const verificarRol = require("../middlewares/verificarRol");
 const {
   postFormulario,
   getAllFormularios,
@@ -9,8 +11,8 @@ const {
 
 router.post("/", verifyCaptcha, postFormulario);
 
-router.get("/", getAllFormularios);
+router.get("/", verificarToken, verificarRol("administrador"), getAllFormularios);
 
-router.get("/:id", getFormularioPorId);
+router.get("/:id", verificarToken, verificarRol("administrador"), getFormularioPorId);
 
 module.exports = router;

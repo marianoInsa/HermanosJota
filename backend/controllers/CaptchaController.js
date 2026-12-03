@@ -1,10 +1,8 @@
-const RECAPTCHA_SECRET = process.env.RECAPTCHA_SECRET;
-
 async function verifyRecaptcha(token, ip) {
   const url = "https://www.google.com/recaptcha/api/siteverify";
   const params = new URLSearchParams();
 
-  params.append("secret", RECAPTCHA_SECRET);
+  params.append("secret", process.env.RECAPTCHA_SECRET || "");
   params.append("response", token);
   params.append("remoteip", ip);
 

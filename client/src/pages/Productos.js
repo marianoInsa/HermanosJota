@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import "../styles/StyleProductos.css";
 import ProductList from "../components/ProductList";
-import { Link } from "react-router-dom";
 import { API_BASE_URL } from '../config/api';
 import { useCarrito } from '../context/CarritoContext'; // 
 
@@ -23,7 +22,6 @@ function Productos({ showToast }) {
   const [certificadoSeleccionado, setCertificadoSeleccionado] = useState(false);
   const [garantiaSeleccionada, setGarantiaSeleccionada] = useState(false);
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
-  const [categoriasFiltro, setCategoriasFiltro] = useState([]);
   const [categoriasConNombres, setCategoriasConNombres] = useState([]);
 
   /* Carga inicial de productos Y categorías */
@@ -70,13 +68,11 @@ function Productos({ showToast }) {
             });
             
             setCategoriasConNombres(categoriasConInfo);
-            setCategoriasFiltro(categoriasIds);
           })
           .catch(err => {
             console.error("Error cargando categorías:", err);
             // Si falla, usar solo los IDs
             setCategoriasConNombres(categoriasIds.map(id => ({ id, nombre: id })));
-            setCategoriasFiltro(categoriasIds);
           });
           
         setLoading(false);

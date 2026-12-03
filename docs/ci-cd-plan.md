@@ -248,14 +248,14 @@ flowchart TD
 
 | ID | Fase | Decisión | Opción recomendada | Estado |
 | :--- | :--- | :--- | :--- | :--- |
-| D-01 | Fase 0 | Manejo de warnings ESLint bajo `CI=true` | Corregir warnings y mantener `CI=true` | Pendiente |
-| D-02 | Fase 0 | Estado en memoria (`carritos` y `formularios`) | Definir entre 1 réplica fija temporal o migrar a MongoDB | Pendiente |
-| D-03 | Fase 0 | Archivo de video no referenciado de 39,7 MB | Eliminar archivo huérfano del repositorio | Pendiente |
-| D-04 | Fase 0 | Momento de remediación de rutas/mass assignment | Remediar en Fase 0 antes del gate SAST | Pendiente |
-| D-05 | Fase 1 | Topología Frontend ↔ Backend | Nginx reverse proxy (`/api/`, `/images/`) con `BACKEND_URL` runtime | Pendiente |
-| D-06 | Fase 1 | Configuración runtime de `REACT_APP_RECAPTCHA_SITE_KEY` | Inyectar `/env-config.js` en arranque del contenedor | Pendiente |
-| D-07 | Fase 1 | Alojamiento de activos estáticos pesados | Mantener en contenedores en MVP | Pendiente |
-| D-08 | Fase 1 | Organización de Dockerfiles dev vs prod | Multi-stage único con targets `dev` y `prod` | Pendiente |
+| D-01 | Fase 0 | Manejo de warnings ESLint bajo `CI=true` | Corregir warnings y mantener `CI=true` | Resuelta (Opción A) |
+| D-02 | Fase 0 | Estado en memoria (`carritos` y `formularios`) | Definir entre 1 réplica fija temporal o migrar a MongoDB | Resuelta (Opción A) |
+| D-03 | Fase 0 | Archivo de video no referenciado de 39,7 MB | Eliminar archivo huérfano del repositorio | Resuelta (Opción A) |
+| D-04 | Fase 0 | Momento de remediación de rutas/mass assignment | Remediar en Fase 0 antes del gate SAST | Resuelta (Opción A) |
+| D-05 | Fase 1 | Topología Frontend ↔ Backend | Nginx reverse proxy (`/api/`, `/images/`) con `BACKEND_URL` runtime | Resuelta (Opción A) |
+| D-06 | Fase 1 | Configuración runtime de `REACT_APP_RECAPTCHA_SITE_KEY` | Inyectar `/env-config.js` en arranque del contenedor | Resuelta (Opción A) |
+| D-07 | Fase 1 | Alojamiento de activos estáticos pesados | Mantener en contenedores en MVP | Resuelta (Opción A) |
+| D-08 | Fase 1 | Organización de Dockerfiles dev vs prod | Multi-stage único con targets `dev` y `prod` | Resuelta (Opción A) |
 | D-09 | Fase 2 | Test runner en Backend | Jest + Supertest | Pendiente |
 | D-10 | Fase 2 | Test runner en Frontend | Validar Jest (CRA 5) vs migración a Vitest | Pendiente |
 | D-11 | Fase 2 | MongoDB para tests de integración locales | `mongo:7` en Docker (paridad con CI) | Pendiente |

@@ -63,8 +63,11 @@ export default function ProductDetail({ showToast }) {
   const handleEliminar = async () => {
     if (window.confirm('¿Estás seguro de que quieres eliminar este producto? Esta acción no se puede deshacer.')) {
       try {
+        const token = localStorage.getItem("token");
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
         const response = await fetch(`${API_BASE_URL}/productos/${producto._id}`, {
-          method: 'DELETE'
+          method: 'DELETE',
+          headers,
         });
 
         if (!response.ok) {

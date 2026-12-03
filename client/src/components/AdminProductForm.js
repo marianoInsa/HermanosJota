@@ -180,11 +180,17 @@ const AdminProductForm = ({ editMode = false, inPanel = false, showToast }) => {
         stock: parseInt(producto.stock) || 0
       };
 
+      const token = localStorage.getItem("token");
+      const headers = {
+        "Content-Type": "application/json",
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
       const response = await fetch(url, {
         method: method,
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         body: JSON.stringify(datosEnviar),
       });
 

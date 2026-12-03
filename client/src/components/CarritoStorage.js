@@ -44,7 +44,9 @@ export const guardarCarrito = async (usuario, carrito) => {
 };
 
 // Exportación por defecto (opcional, para compatibilidad)
-export default {
+const CarritoStorage = {
   cargarCarrito,
   guardarCarrito
 };
+
+export default CarritoStorage;

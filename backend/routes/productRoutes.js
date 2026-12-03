@@ -1,5 +1,7 @@
 const express = require("express");
 const router = express.Router();
+const verificarToken = require("../middlewares/verificarToken");
+const verificarRol = require("../middlewares/verificarRol");
 
 const {
   getAllProductos,
@@ -16,12 +18,12 @@ router.get("/", getAllProductos);
 router.get("/:id", getProductoPorId);
 
 // POST crear nuevo producto
-router.post("/", postProducto);
+router.post("/", verificarToken, verificarRol("administrador", "editor"), postProducto);
 
 // PUT actualizar producto por id personalizado
-router.put("/:id", updateProducto);
+router.put("/:id", verificarToken, verificarRol("administrador", "editor"), updateProducto);
 
 // DELETE eliminar producto por id personalizado
-router.delete("/:id", deleteProducto);
+router.delete("/:id", verificarToken, verificarRol("administrador", "editor"), deleteProducto);
 
 module.exports = router;

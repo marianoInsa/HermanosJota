@@ -10,7 +10,6 @@ function PrincipiosCarousel() {
   const carouselRef = useRef(null);
   const dotsContainerRef = useRef(null);
   const [activeDot, setActiveDot] = useState(0);
-  const [dotsCount, setDotsCount] = useState(0);
 
   const visibleElements = () => (window.innerWidth >= 1024 ? 3 : 1);
 
@@ -24,7 +23,6 @@ function PrincipiosCarousel() {
     const updateDots = () => {
       const vis = visibleElements();
       const cantidadDots = Math.ceil(principios.length / vis);
-      setDotsCount(cantidadDots);
 
       // Crear dots manualmente
       dotsContainer.innerHTML = "";
