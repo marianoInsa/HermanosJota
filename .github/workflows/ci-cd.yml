@@ -1,0 +1,233 @@
+name: CI/CD Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: Semgrep SAST
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Semgrep SAST
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/src" \
+            --workdir /src \
+            semgrep/semgrep \
+            semgrep scan \
+            --config p/javascript \
+            --config p/react \
+            --config p/nodejs \
+            --config p/owasp-top-ten \
+            --config p/dockerfile \
+            --severity ERROR \
+            --error \
+            --sarif \
+            --output semgrep.sarif \
+            --metrics=off
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always() && hashFiles('semgrep.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+      - name: Upload Semgrep SARIF artifact on failure
+        if: failure() && hashFiles('semgrep.sarif') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          retention-days: 7
+
+  client-ci:
+    name: Client Lint, Build & Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install client dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run client unit & regression tests
+        env:
+          CI: "true"
+        run: npm run test:ci
+
+      - name: Build client production bundle (strict CI)
+        env:
+          CI: "true"
+        run: npm run build
+
+  backend-unit:
+    name: Backend Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run backend unit tests
+        run: npm run test:unit
+
+  backend-integration:
+    name: Backend Integration & Regression
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval \"db.adminCommand('ping').ok\" | grep 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run integration tests
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/hermanosjota_test
+          JWT_SECRET: ci-integration-jwt-secret
+        run: npm run test:integration
+
+      - name: Run API contract regression tests
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/hermanosjota_test
+          JWT_SECRET: ci-integration-jwt-secret
+        run: npm run test:regression
+
+  e2e-regression:
+    name: Docker Compose CI & Playwright E2E
+    runs-on: ubuntu-latest
+    needs: [semgrep, client-ci, backend-unit, backend-integration]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and load backend production image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          target: prod
+          load: true
+          tags: hermanosjota-backend:ci
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build and load client production image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./client
+          target: prod
+          load: true
+          tags: hermanosjota-client:ci
+          cache-from: type=gha,scope=client
+          cache-to: type=gha,mode=max,scope=client
+
+      - name: Start ephemeral Compose CI stack
+        run: |
+          docker compose -f docker-compose.ci.yml up -d --no-build
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/health >/dev/null; then
+              echo "Stack is healthy"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker compose -f docker-compose.ci.yml logs
+          exit 1
+
+      - name: Setup Node.js for Playwright
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install Playwright and Chromium
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E & UI regression suite
+        working-directory: e2e
+        run: npm test
+
+      - name: Print Compose logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.ci.yml logs
+
+      - name: Upload Playwright report and traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-artifacts
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
+      - name: Tear down Compose CI stack
+        if: always()
+        run: docker compose -f docker-compose.ci.yml down -v

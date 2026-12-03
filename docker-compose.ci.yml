@@ -9,6 +9,7 @@ services:
       start_period: 15s
 
   backend:
+    image: hermanosjota-backend:ci
     build:
       context: ./backend
       target: prod
@@ -31,6 +32,7 @@ services:
       start_period: 10s
 
   seed:
+    image: hermanosjota-backend:ci
     build:
       context: ./backend
       target: prod
@@ -45,6 +47,7 @@ services:
     restart: "no"
 
   client:
+    image: hermanosjota-client:ci
     build:
       context: ./client
       target: prod
