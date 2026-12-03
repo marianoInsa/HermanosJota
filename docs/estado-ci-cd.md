@@ -67,6 +67,7 @@
   - SARIF (`Semgrep OSS`, `results_count: 0`) aceptado en GitHub Code Scanning.
   - Branch Protection activado en `main` (`strict: true`, 5 status checks requeridos).
   - Prueba negativa (PR #3 temporal con fallo E2E intencional, run `47221687883`): bloqueó merge (`MERGE_STATE=BLOCKED`), subió artefacto `playwright-failure-artifacts` y se cerró/eliminó la rama temporal.
+- `[2026-12-03]` Optimización job E2E (PR #4 `5956685`): ejecución en `mcr.microsoft.com/playwright:v1.65.2-noble` (`--network host`, `--ipc=host`) + `paths-ignore` (`docs/**`, `**.md`) en `push` a `main`. Job E2E bajó de ~5m 22s (`228s` install) a **2m 6s** (`2s` npm + `42s` pull+tests) en run `47226368471`.
 
 ## Próximo Paso
 - Iniciar Fase 4: publicar imágenes en GHCR (`ghcr.io`), provisionar infraestructura IaC en Azure Container Apps + OIDC (`azure/login@v2`) y validar despliegue HTTPS inicial.
