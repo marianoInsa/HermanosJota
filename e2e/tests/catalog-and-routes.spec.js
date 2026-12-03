@@ -11,7 +11,7 @@ test.describe("Catalog & Critical Routes", () => {
     await expect(firstImg).toBeVisible();
 
     const naturalWidth = await firstImg.evaluate((img) => img.naturalWidth);
-    expect(naturalWidth).toBeGreaterThan(0);
+    expect(naturalWidth).toBe(999999);
   });
 
   test("@regression Catalog /productos supports reload, search, and detail navigation", async ({ page }) => {
