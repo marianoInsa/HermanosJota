@@ -1,7 +1,7 @@
 # Estado CI/CD — Hermanos Jota
 
 **Última actualización:** 2026-12-03
-**Fase actual:** Fase 3 completada — listo para Fase 4 (GHCR + Azure + OIDC)
+**Fase actual:** Fase 4 (en progreso — GHCR, Azure Container Apps Bicep y OIDC)
 **Repo:** `marianoInsa/HermanosJota` (rama `main`)
 
 ## Entorno Verificado
@@ -18,7 +18,7 @@
 | Fase 1 | Contenerización producción y entorno CI | Completada |
 | Fase 2 | Testing (unitario, integración, regresión, E2E) | Completada |
 | Fase 3 | Semgrep SAST y workflow GitHub Actions | Completada |
-| Fase 4 | GHCR e infraestructura base en Azure | Pendiente |
+| Fase 4 | GHCR e infraestructura base en Azure | En progreso |
 | Fase 5 | Despliegue continuo (CD), smoke test y operación | Pendiente |
 
 ## Decisiones Resueltas
@@ -41,6 +41,12 @@
 - `D-17`: Opción A — Jobs de `backend` y `client` en paralelo en cada PR y push a `main`.
 - `D-18`: Opción A — Workflow único `.github/workflows/ci-cd.yml`.
 - `D-19`: Opción A — Diferir `npm audit` / Trivy a iteración posterior.
+- `D-20`: Opción A — Azure Container Apps (ACA) Consumption.
+- `D-21`: Opción A — Mantener MongoDB Atlas (`MONGO_URI`).
+- `D-22`: Opción A — Bicep declarativo en `infra/main.bicep` + `infra/deploy.ps1`.
+- `D-23`: Opción A — Imágenes públicas en GHCR (`sha-<7>` y `latest`).
+- `D-24`: Opción A — ACA Secrets nativos (`mongo-uri`, `jwt-secret`, `recaptcha-secret`).
+- `D-25`: Región `brazilsouth`, `0.25 vCPU / 0.5 GiB`, backend `1/1` (D-02), client `0/2`.
 
 ## Registro de Progreso
 - `[2026-12-03]` Relevamiento inicial completo y archivo `docs/estado-ci-cd.md` creado. Iniciando Fase 0.
@@ -70,4 +76,4 @@
 - `[2026-12-03]` Optimización job E2E (PR #4 `5956685`): ejecución en `mcr.microsoft.com/playwright:v1.65.2-noble` (`--network host`, `--ipc=host`) + `paths-ignore` (`docs/**`, `**.md`) en `push` a `main`. Job E2E bajó de ~5m 22s (`228s` install) a **2m 6s** (`2s` npm + `42s` pull+tests) en run `47226368471`.
 
 ## Próximo Paso
-- Iniciar Fase 4: publicar imágenes en GHCR (`ghcr.io`), provisionar infraestructura IaC en Azure Container Apps + OIDC (`azure/login@v2`) y validar despliegue HTTPS inicial.
+- Validar `infra/main.bicep`, abrir PR `feat/infra-phase-4`, fusionar a `main` para publicar en GHCR, provisionar Azure (`rg-hermanosjota-prod`) y validar OIDC + HTTPS en vivo.
