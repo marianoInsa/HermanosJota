@@ -5,6 +5,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -204,15 +207,27 @@ jobs:
           cache: npm
           cache-dependency-path: e2e/package-lock.json
 
-      - name: Install Playwright and Chromium
+      - name: Install E2E npm dependencies (skip host browser download)
         working-directory: e2e
-        run: |
-          npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: npm ci --no-audit --no-fund
 
-      - name: Run Playwright E2E & UI regression suite
-        working-directory: e2e
-        run: npm test
+      - name: Run Playwright E2E & UI regression suite in official container
+        run: |
+          PW_VERSION=$(node -p "require('./e2e/package-lock.json').packages['node_modules/@playwright/test'].version")
+          echo "Using mcr.microsoft.com/playwright:v${PW_VERSION}-noble"
+          docker run --rm \
+            --network host \
+            --ipc=host \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -e CI=true \
+            -e E2E_BASE_URL=http://localhost:8080 \
+            -v "${{ github.workspace }}/e2e:/e2e" \
+            -w /e2e \
+            "mcr.microsoft.com/playwright:v${PW_VERSION}-noble" \
+            npm test
 
       - name: Print Compose logs on failure
         if: failure()
