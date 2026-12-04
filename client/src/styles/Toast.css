@@ -1,21 +1,31 @@
 .toast-container {
   position: fixed;
-  top: 20px;
-  right: 20px;
-  z-index: 10000;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: 400px;
-}
-
-.toast-container:popover-open {
   inset: 20px 20px auto auto;
+  z-index: 10000;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   overflow: visible;
+  max-width: 400px;
+}
+
+.toast-container:is(:popover-open, .\:popover-open) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@supports not selector(:popover-open) {
+  .toast-container:not(:empty) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .toast-container:empty {
+    display: none;
+  }
 }
 
 .toast {
@@ -120,14 +130,8 @@
 /* Responsive */
 @media (max-width: 768px) {
   .toast-container {
-    top: 10px;
-    right: 10px;
-    left: 10px;
-    max-width: none;
-  }
-
-  .toast-container:popover-open {
     inset: 10px 10px auto 10px;
+    max-width: none;
   }
   
   .toast {
