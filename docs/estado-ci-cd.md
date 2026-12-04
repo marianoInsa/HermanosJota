@@ -47,11 +47,11 @@
 - `D-23`: Opción A — Imágenes públicas en GHCR (`sha-<7>` y `latest`).
 - `D-24`: Opción A — ACA Secrets nativos (`mongo-uri`, `jwt-secret`, `recaptcha-secret`).
 - `D-25`: Región `brazilsouth`, `0.25 vCPU / 0.5 GiB`, backend `1/1` (D-02), client `0/2`.
-- `D-26`: Aprobada Opción A — Entorno único `Production` con CD automático en `push` a `main`.
-- `D-27`: Aprobada Opción A — Rollout por tag inmutable `sha-<7>` vía `az containerapp update` (ACA Express `Single` mode).
-- `D-28`: Aprobada Opción A — `seed.js` solo manual inicial, nunca en CD.
-- `D-29`: Aprobada Opción A — Rollback automático en workflow si falla Smoke Test post-deploy.
-- `D-30`: Aprobada Opción A — Dominio `*.azurecontainerapps.io` + Log Analytics (`hermanosjota-logs`).
+- `D-26`: Opción A — Entorno único `Production` con CD automático en `push` a `main`.
+- `D-27`: Opción A — Rollout por tag inmutable `sha-<7>` vía `az containerapp update` (ACA Express `Single` mode).
+- `D-28`: Opción A — `seed.js` solo manual inicial, nunca en CD.
+- `D-29`: Opción A — Rollback automático en workflow si falla Smoke Test post-deploy.
+- `D-30`: Opción A — Dominio `*.azurecontainerapps.io` + Log Analytics (`hermanosjota-logs`).
 
 ## Registro de Progreso
 - `[2026-12-03]` Relevamiento inicial completo y archivo `docs/estado-ci-cd.md` creado. Iniciando Fase 0.
@@ -99,7 +99,9 @@
   - Simulacro de rollback ejecutado sin pérdida de disponibilidad:
     - Rollback a `sha-8f667ff` vía `workflow_dispatch` (run `47247272947`): jobs CI y `publish-ghcr` omitidos (`skipped`), `deploy-azure` en verde, `/health` `200`.
     - Restauración a `sha-804d514` vía `workflow_dispatch` (run `47247646182`): `deploy-azure` en verde en 45s, `/health` `200` y `/api/productos` `200` (`12` productos).
+- `[2026-12-03]` Validación en vivo completada por el usuario: dominio autorizado en Google reCAPTCHA v2 y flujos completos probados en producción (inicio de sesión, compra y formulario de contacto). Confirmado también que `paths-ignore` bajo `push:` evitó disparar CI/CD innecesario en el commit de documentación `dfedaaf`.
 
-## Pendiente Manual del Usuario / Próximas Iteraciones
-- **Acción manual usuario:** agregar `hermanosjota-client.calmbeach-1570bf4d.brazilsouth.azurecontainerapps.io` en la consola de Google reCAPTCHA v2 para probar registro/contacto en vivo.
-- **Iteraciones futuras diferidas:** persistencia en MongoDB para carrito y formulario de contacto (`D-02` Opción B, para habilitar `maxReplicas > 1` en backend) y escaneo SCA / Trivy (`D-19` Opción B).
+## Próximas Iteraciones (Diferidas)
+- Persistencia en MongoDB para carrito y formulario de contacto (`D-02` Opción B, para habilitar `maxReplicas > 1` en backend).
+- Escaneo SCA / Trivy en CI (`D-19` Opción B).
+- Dominio propio y alertas por fallos 5xx (`D-30` Opción B).
