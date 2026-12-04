@@ -1,5 +1,9 @@
 /* ------------ MODO CLARO (X DEFECTO) ------------ */
 :root {
+  color-scheme: light dark;
+  interpolate-size: allow-keywords;
+  --transicion-base: 0.25s ease;
+
   /* Fondos */
   --color-fondo: #FAF7F2; 
   --color-fondo-secundario: #F1E9DE; 
@@ -47,7 +51,7 @@
   --filtro-icono-ig: invert(100%);
 
   /* Admin nav btns*/
-  ---color-btn-nav: #e9e2d6;
+  --color-btn-nav: #e9e2d6;
   --color-btn-nav-seleccionado: #8B5A2B;
   --color-btn-nav-hover: #d8cdbc;
   --color-fondo-tabla-admin: #FFFFFF;
@@ -60,6 +64,8 @@
 
   --color-fondo-gradient: linear-gradient(135deg, #FAF7F2 0%, #E8DBC9 100%);
 
+  --color-madera-claro: #b58d72;
+  --color-madera-medio: #8D6E63;
   --color-madera-oscuro: #8D6E63;
   --color-madera-carrito: #8D6E63;
   --color-dorado-carrito: #C8A97E;
@@ -71,6 +77,95 @@
   --color-borde-suave: #D7CCC8;
   --color-peligro: #8B0000;
   --color-peligro-hover: #A52A2A;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* ------------ MODO OSCURO (PREFERENCIA DEL SISTEMA SIN JS / SIN OVERRIDE) ------------ */
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    /* Fondos */
+    --color-fondo: #1A1612;
+    --color-fondo-secundario: #2A231C;
+    --color-fondo-secundario-suave: #3A3026;
+    --color-fondo-tarjeta: #2A231C;
+    --color-fondo-disabled: #1E1914;
+
+    /* Textos */
+    --color-texto: #EDE6DE;
+    --color-texto-secundario: #D4C9BC;
+    --color-texto-invertido: #FFFFFF;
+    --color-texto-blanco: #FFFFFF;
+
+    /* Paleta principal adaptada */
+    --color-dorado: #D4A437;
+    --color-madera: #A0522D;
+    --color-verde: #87A96B;
+    --color-rosa: #C47A6D;
+
+    /* Acentos */
+    --color-dorado-hover: #E1C067;
+    --color-rosa-hover: #AA5D50;
+    --color-marron-acento: #704a2a;
+    --color-verde-acento: #9abd7d;
+
+    /* Bordes y sombras */
+    --color-borde: 1px solid rgba(255, 255, 255, 0.15);
+    --sombra-suave: 0 4px 10px rgba(255, 255, 255, 0.05);
+    --sombra-dorada: 0 4px 12px rgba(255, 214, 133, 0.3);
+
+    /* Botones */
+    --btn-bg: #3A3A3A;
+    --btn-border: 2px solid var(--color-dorado);
+    --btn-hover-bg: var(--color-dorado);
+    --btn-hover-text: black;
+
+    /* Header y Footer */
+    --bg-header: linear-gradient(135deg, #2A231C 0%, #1A1612 100%);
+    --bg-footer: linear-gradient(135deg, #1A1612 0%, #2A231C 100%);
+
+    /* Carrusel */
+    --carrusel-filtro: brightness(60%);
+
+    /* Iconos */
+    --filtro-iconos: invert(100%);
+    --filtro-icono-ig: invert(0%);
+
+    /* Admin nav btns*/
+    --color-btn-nav: #3A3026;
+    --color-btn-nav-seleccionado: #C8A96E;
+    --color-btn-nav-hover: #4A3E30;
+    --color-fondo-tabla-admin: #2A231C;
+    --color-fondo-tabla-admin-hover: #3A3026;
+    --color-h2-admin: #EDE6DE;
+    --color-h3-admin: #D4C9BC;
+
+    /*Carrito*/
+    --color-fondo-elemento: #2A231C;
+    --color-body-carrito: #1A1612;
+
+    --color-fondo-gradient: linear-gradient(135deg, #1A1612 0%, #2A231C 100%);
+
+    --color-madera-claro: #a98a73;
+    --color-madera-medio: #c2a996;
+    --color-madera-oscuro: #5D4636;
+    --color-madera-carrito: #8B6F5A;
+    --color-dorado-carrito: #D2B48C;
+    --color-dorado-suave: #A68F6B;
+    --color-beige: #2B2724;
+    --color-beige-oscuro: #1E1A17;
+    --color-texto-oscuro: #EDE6E1;
+    --color-texto-medio: #CBBEB6;
+    --color-borde-suave: #6A5F58;
+    --color-peligro: #FF5A5A;
+    --color-peligro-hover: #FF7A7A;
+  }
 }
 
 /* ------------ MODO OSCURO ------------ */
@@ -137,6 +232,8 @@
 
   --color-fondo-gradient: linear-gradient(135deg, #1A1612 0%, #2A231C 100%);
 
+  --color-madera-claro: #a98a73;
+  --color-madera-medio: #c2a996;
   --color-madera-oscuro: #5D4636;
   --color-madera-carrito: #8B6F5A;
   --color-dorado-carrito: #D2B48C;         
@@ -156,4 +253,42 @@ body {
   color: var(--color-texto);
   font-family: "Poppins", sans-serif;
   transition: background var(--transicion-base), color var(--transicion-base);
+}
+
+/* UTILIDADES ACCESIBLES GLOBALES */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: 1rem;
+  z-index: 9999;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
+  border: 2px solid var(--color-dorado);
+  border-radius: 6px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--sombra-dorada);
+}
+
+.skip-link:focus,
+.skip-link:focus-within {
+  top: 1rem;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-dorado);
+  outline-offset: 2px;
 }

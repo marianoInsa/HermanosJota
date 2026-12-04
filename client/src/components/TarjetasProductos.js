@@ -13,8 +13,8 @@ function TarjetasProductos({ productos, mostrarMax, onAddToCart }) {
             <div className='info-producto'>
               <Link to={`/ProductDetail/${producto._id}`}>
                 <div className="tarjeta-foto">
-                  <img src={producto.imagen} alt={producto.titulo} className="img-normal" />
-                  <img src={producto.imagenHover} alt={producto.titulo} className="img-hover" />
+                  <img src={producto.imagen} alt={producto.titulo} className="img-normal" loading="lazy" width={300} height={300} />
+                  <img src={producto.imagenHover} alt={producto.titulo} className="img-hover" loading="lazy" width={300} height={300} />
                   {/* Badge Más Vendido */}
                   {producto.masVendidos && (
                     <span className="badge-mas-vendido-catalogo">Más Vendido</span>
@@ -25,14 +25,14 @@ function TarjetasProductos({ productos, mostrarMax, onAddToCart }) {
               </Link>
             </div>
 
-            <div
+            <button
+              type="button"
               className="btnAgregarCarrito"
               onClick={() => onAddToCart(producto)}
-              style={{ cursor: "pointer" }}
             >
-              <span className="material-symbols-outlined">shopping_bag</span>
+              <span className="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
               <span> | Comprar </span>
-            </div>
+            </button>
           </div>
         </div>
       ))}

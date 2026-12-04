@@ -1,34 +1,63 @@
-import React from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
   Route,
+  useLocation,
 } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
-import PerfilUsuario from "./pages/PerfilUsuario";
-import MisComprasUsuario from "./pages/MisComprasUsuario";
 import ProductDetail from "./components/ProductDetail";
-import Contacto from "./pages/Contacto";
-import Carrito from "./pages/Carrito";
 import CarritoLateral from "./components/CarritoLateral";
 import Producto from "./pages/Productos";
-import AdminPage from "./pages/Admin";
-import AdminProductForm from "./components/AdminProductForm";
-import AdminComprasList from "./components/AdminCompras";
 import ToastContainer from "./components/ToastContainer";
 import useToast from "./hooks/useToast";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { CarritoProvider } from "./context/CarritoContext";
 import { AuthProvider } from "./context/AuthContext";
-import NotFound from './components/Notfound';
-import Checkout from './components/Checkout';
-import ConfirmacionCompra from './pages/ComfirmacionCompra';
-import AdminDetalleCompra from "./components/AdminDetalleCompra"; 
-import DetalleCompraUsuario from "./components/DetalleCompraUsuario";
 
 import './styles/Theme.css';
+
+const PerfilUsuario = lazy(() => import("./pages/PerfilUsuario"));
+const MisComprasUsuario = lazy(() => import("./pages/MisComprasUsuario"));
+const Contacto = lazy(() => import("./pages/Contacto"));
+const Carrito = lazy(() => import("./pages/Carrito"));
+const AdminPage = lazy(() => import("./pages/Admin"));
+const AdminProductForm = lazy(() => import("./components/AdminProductForm"));
+const AdminComprasList = lazy(() => import("./components/AdminCompras"));
+const NotFound = lazy(() => import("./components/Notfound"));
+const Checkout = lazy(() => import("./components/Checkout"));
+const ConfirmacionCompra = lazy(() => import("./pages/ComfirmacionCompra"));
+const AdminDetalleCompra = lazy(() => import("./components/AdminDetalleCompra"));
+const DetalleCompraUsuario = lazy(() => import("./components/DetalleCompraUsuario"));
+
+const ROUTE_TITLES = [
+  { exact: true, path: "/", title: "Inicio | Hermanos Jota" },
+  { exact: true, path: "/productos", title: "Productos | Hermanos Jota" },
+  { exact: false, path: "/ProductDetail", title: "Detalle de Producto | Hermanos Jota" },
+  { exact: true, path: "/contacto", title: "Contacto | Hermanos Jota" },
+  { exact: true, path: "/carrito", title: "Carrito | Hermanos Jota" },
+  { exact: true, path: "/checkout", title: "Checkout | Hermanos Jota" },
+  { exact: true, path: "/confirmacion-compra", title: "Confirmación de Compra | Hermanos Jota" },
+  { exact: true, path: "/profile", title: "Mi Perfil | Hermanos Jota" },
+  { exact: true, path: "/mis-compras", title: "Mis Compras | Hermanos Jota" },
+  { exact: false, path: "/mis-compras/", title: "Detalle de Compra | Hermanos Jota" },
+  { exact: false, path: "/admin", title: "Admin | Hermanos Jota" },
+];
+
+function RouteTitleUpdater() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const match = ROUTE_TITLES.find((entry) =>
+      entry.exact ? pathname === entry.path : pathname.startsWith(entry.path)
+    );
+    document.title = match ? match.title : "Hermanos Jota";
+  }, [pathname]);
+
+  return null;
+}
 
 function App() {
   const { toasts, showToast, removeToast } = useToast();
@@ -37,11 +66,13 @@ function App() {
     <AuthProvider>
       <CarritoProvider>
         <Router>
+          <RouteTitleUpdater />
           <ToastContainer toasts={toasts} removeToast={removeToast} />
           
           <Header />
           <CarritoLateral />
           
+          <Suspense fallback={<main className="cargando-vista"><p>Cargando...</p></main>}>
           <Routes>
             <Route path="/" element={<Home />} />
             
@@ -143,6 +174,7 @@ function App() {
             />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
           
           <Footer />
         </Router>

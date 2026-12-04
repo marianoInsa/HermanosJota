@@ -14,6 +14,8 @@ const CheckoutForm = ({ usuario }) => {
   
   const [paso, setPaso] = useState("envio");
   const [loading, setLoading] = useState(false);
+  const [errorEnvio, setErrorEnvio] = useState("");
+  const [errorPago, setErrorPago] = useState("");
 
   // Datos del formulario inicializados desde usuario
   const [datosEnvio, setDatosEnvio] = useState({
@@ -35,32 +37,32 @@ const CheckoutForm = ({ usuario }) => {
     nombreTitular: ""
   });
 
-  // Validar que todos los campos requeridos estén llenos antes de continuar
-  const validarDatosEnvio = () => {
-    const camposRequeridos = [
-      'nombreCompleto',
-      'dni', 
-      'telefono',
-      'direccionCalle',
-      'direccionLocalidad',
-      'direccionProvincia'
-    ];
-    
-    return camposRequeridos.every(campo => 
-      datosEnvio[campo] && datosEnvio[campo].trim() !== ''
-    );
-  };
+  const camposRequeridos = [
+    { key: "nombreCompleto", id: "envio-nombre" },
+    { key: "dni", id: "envio-dni" },
+    { key: "telefono", id: "envio-telefono" },
+    { key: "direccionCalle", id: "envio-calle" },
+    { key: "direccionLocalidad", id: "envio-localidad" },
+    { key: "direccionProvincia", id: "envio-provincia" },
+  ];
 
-  const handleContinuarPago = () => {
-    if (!validarDatosEnvio()) {
-      alert("Por favor completa todos los campos obligatorios antes de continuar");
+  const handleContinuarPago = (e) => {
+    e.preventDefault();
+    const primerVacio = camposRequeridos.find(
+      ({ key }) => !datosEnvio[key] || datosEnvio[key].trim() === ""
+    );
+    if (primerVacio) {
+      setErrorEnvio("Por favor completa todos los campos obligatorios antes de continuar.");
+      document.getElementById(primerVacio.id)?.focus();
       return;
     }
+    setErrorEnvio("");
     setPaso("pago");
   };
 
   const handleConfirmarCompra = async () => {
     setLoading(true);
+    setErrorPago("");
     
     try {
       const compraData = {
@@ -134,14 +136,14 @@ const CheckoutForm = ({ usuario }) => {
 
     } catch (error) {
       console.error("Error:", error);
-      alert(error.message || "Error al procesar la compra");
+      setErrorPago(error.message || "Error al procesar la compra");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="checkout-container">
+    <main id="main-content" className="checkout-container">
       <div className="checkout-progress">
         <div className={`progress-step ${paso === "envio" ? "active" : ""}`}>
           1. Datos de Envío
@@ -165,90 +167,143 @@ const CheckoutForm = ({ usuario }) => {
                 </p>
               )}
             </div>
-            <form className="form-envio" onSubmit={(e) => e.preventDefault()}>
+            <form className="form-envio" onSubmit={handleContinuarPago} noValidate>
               <div className="form-group">
+                <label htmlFor="envio-nombre">Nombre completo *</label>
                 <input
+                  id="envio-nombre"
+                  name="nombreCompleto"
                   type="text"
                   placeholder="Nombre completo *"
                   value={datosEnvio.nombreCompleto}
-                  onChange={(e) => setDatosEnvio({...datosEnvio, nombreCompleto: e.target.value})}
+                  onChange={(e) => {
+                    setErrorEnvio("");
+                    setDatosEnvio({...datosEnvio, nombreCompleto: e.target.value});
+                  }}
+                  autoComplete="name"
+                  enterKeyHint="next"
                   required
                 />
               </div>
               
               <div className="form-group">
+                <label htmlFor="envio-dni">DNI *</label>
                 <input
+                  id="envio-dni"
+                  name="dni"
                   type="text"
+                  inputMode="numeric"
                   placeholder="DNI *"
                   value={datosEnvio.dni}
-                  onChange={(e) => setDatosEnvio({...datosEnvio, dni: e.target.value})}
+                  onChange={(e) => {
+                    setErrorEnvio("");
+                    setDatosEnvio({...datosEnvio, dni: e.target.value});
+                  }}
+                  autoComplete="off"
+                  enterKeyHint="next"
                   required
                 />
               </div>
               
               <div className="form-group">
+                <label htmlFor="envio-telefono">Teléfono *</label>
                 <input
+                  id="envio-telefono"
+                  name="telefono"
                   type="tel"
                   placeholder="Teléfono *"
                   value={datosEnvio.telefono}
-                  onChange={(e) => setDatosEnvio({...datosEnvio, telefono: e.target.value})}
+                  onChange={(e) => {
+                    setErrorEnvio("");
+                    setDatosEnvio({...datosEnvio, telefono: e.target.value});
+                  }}
+                  autoComplete="tel"
+                  enterKeyHint="next"
                   required
                 />
               </div>
               
               <div className="form-group">
+                <label htmlFor="envio-calle">Calle y número *</label>
                 <input
+                  id="envio-calle"
+                  name="direccionCalle"
                   type="text"
                   placeholder="Calle y número *"
                   value={datosEnvio.direccionCalle}
-                  onChange={(e) => setDatosEnvio({...datosEnvio, direccionCalle: e.target.value})}
+                  onChange={(e) => {
+                    setErrorEnvio("");
+                    setDatosEnvio({...datosEnvio, direccionCalle: e.target.value});
+                  }}
+                  autoComplete="shipping street-address"
+                  enterKeyHint="next"
                   required
                 />
               </div>
               
               <div className="form-group">
+                <label htmlFor="envio-localidad">Localidad *</label>
                 <input
+                  id="envio-localidad"
+                  name="direccionLocalidad"
                   type="text"
                   placeholder="Localidad *"
                   value={datosEnvio.direccionLocalidad}
-                  onChange={(e) => setDatosEnvio({...datosEnvio, direccionLocalidad: e.target.value})}
+                  onChange={(e) => {
+                    setErrorEnvio("");
+                    setDatosEnvio({...datosEnvio, direccionLocalidad: e.target.value});
+                  }}
+                  autoComplete="shipping address-level2"
+                  enterKeyHint="next"
                   required
                 />
               </div>
               
               <div className="form-group">
+                <label htmlFor="envio-provincia">Provincia *</label>
                 <input
+                  id="envio-provincia"
+                  name="direccionProvincia"
                   type="text"
                   placeholder="Provincia *"
                   value={datosEnvio.direccionProvincia}
-                  onChange={(e) => setDatosEnvio({...datosEnvio, direccionProvincia: e.target.value})}
+                  onChange={(e) => {
+                    setErrorEnvio("");
+                    setDatosEnvio({...datosEnvio, direccionProvincia: e.target.value});
+                  }}
+                  autoComplete="shipping address-level1"
+                  enterKeyHint="next"
                   required
                 />
               </div>
               
               <div className="form-group">
+                <label htmlFor="envio-cp">Código Postal</label>
                 <input
+                  id="envio-cp"
+                  name="codigoPostal"
                   type="text"
+                  inputMode="numeric"
                   placeholder="Código Postal"
                   value={datosEnvio.codigoPostal}
                   onChange={(e) => setDatosEnvio({...datosEnvio, codigoPostal: e.target.value})}
+                  autoComplete="shipping postal-code"
+                  enterKeyHint="done"
                 />
               </div>
               
+              {errorEnvio && (
+                <p className="mensaje-validacion" role="alert">
+                  {errorEnvio}
+                </p>
+              )}
+
               <button 
-                type="button" 
+                type="submit" 
                 className="btn-continuar"
-                onClick={handleContinuarPago}
-                disabled={!validarDatosEnvio()}
               >
                 Continuar al Pago
               </button>
-              
-              {!validarDatosEnvio() && (
-                <p className="mensaje-validacion">
-                  * Completa todos los campos obligatorios
-                </p>
-              )}
             </form>
           </div>
         )}
@@ -273,72 +328,133 @@ const CheckoutForm = ({ usuario }) => {
               </button>
             </div>
 
-            <div className="metodos-pago">
-              <div 
+            <fieldset className="metodos-pago">
+              <legend className="visually-hidden">Elegí un método de pago</legend>
+              <label 
                 className={`metodo-pago ${metodoPago === "tarjeta" ? "selected" : ""}`}
-                onClick={() => setMetodoPago("tarjeta")}
               >
+                <input
+                  type="radio"
+                  name="metodoPago"
+                  value="tarjeta"
+                  checked={metodoPago === "tarjeta"}
+                  onChange={(e) => {
+                    setErrorPago("");
+                    setMetodoPago(e.target.value);
+                  }}
+                  className="visually-hidden"
+                />
                 <span>💳</span>
                 <div>
                   <strong>Tarjeta de Crédito/Débito</strong>
                   <p>Pago seguro con tarjeta</p>
                 </div>
-              </div>
+              </label>
 
-              <div 
+              <label 
                 className={`metodo-pago ${metodoPago === "transferencia" ? "selected" : ""}`}
-                onClick={() => setMetodoPago("transferencia")}
               >
+                <input
+                  type="radio"
+                  name="metodoPago"
+                  value="transferencia"
+                  checked={metodoPago === "transferencia"}
+                  onChange={(e) => {
+                    setErrorPago("");
+                    setMetodoPago(e.target.value);
+                  }}
+                  className="visually-hidden"
+                />
                 <span>🏦</span>
                 <div>
                   <strong>Transferencia Bancaria</strong>
                   <p>ALIAS: hermanosjotaMuebleria</p>
                 </div>
-              </div>
+              </label>
 
-              <div 
+              <label 
                 className={`metodo-pago ${metodoPago === "efectivo" ? "selected" : ""}`}
-                onClick={() => setMetodoPago("efectivo")}
               >
+                <input
+                  type="radio"
+                  name="metodoPago"
+                  value="efectivo"
+                  checked={metodoPago === "efectivo"}
+                  onChange={(e) => {
+                    setErrorPago("");
+                    setMetodoPago(e.target.value);
+                  }}
+                  className="visually-hidden"
+                />
                 <span>💰</span>
                 <div>
                   <strong>Efectivo</strong>
                   <p>Pago al recibir el producto</p>
                 </div>
-              </div>
-            </div>
+              </label>
+            </fieldset>
 
             {metodoPago === "tarjeta" && (
               <div className="form-tarjeta">
-                <input
-                  type="text"
-                  placeholder="Número de tarjeta"
-                  value={datosTarjeta.numero}
-                  onChange={(e) => setDatosTarjeta({...datosTarjeta, numero: e.target.value})}
-                  maxLength="16"
-                />
-                <div className="tarjeta-fila">
+                <div className="form-group">
+                  <label htmlFor="cc-number">Número de tarjeta</label>
                   <input
+                    id="cc-number"
+                    name="ccNumber"
                     type="text"
-                    placeholder="MM/AA"
-                    value={datosTarjeta.vencimiento}
-                    onChange={(e) => setDatosTarjeta({...datosTarjeta, vencimiento: e.target.value})}
-                    maxLength="5"
-                  />
-                  <input
-                    type="text"
-                    placeholder="CVV"
-                    value={datosTarjeta.cvv}
-                    onChange={(e) => setDatosTarjeta({...datosTarjeta, cvv: e.target.value})}
-                    maxLength="3"
+                    inputMode="numeric"
+                    autoComplete="cc-number"
+                    placeholder="Número de tarjeta"
+                    value={datosTarjeta.numero}
+                    onChange={(e) => setDatosTarjeta({...datosTarjeta, numero: e.target.value})}
+                    maxLength={19}
+                    pattern="[\d ]{13,19}"
                   />
                 </div>
-                <input
-                  type="text"
-                  placeholder="Nombre del titular"
-                  value={datosTarjeta.nombreTitular}
-                  onChange={(e) => setDatosTarjeta({...datosTarjeta, nombreTitular: e.target.value})}
-                />
+                <div className="tarjeta-fila">
+                  <div className="form-group">
+                    <label htmlFor="cc-exp">Vencimiento</label>
+                    <span id="cc-exp-hint" className="field-hint">Formato: MM/AA</span>
+                    <input
+                      id="cc-exp"
+                      name="ccExp"
+                      type="text"
+                      autoComplete="cc-exp"
+                      aria-describedby="cc-exp-hint"
+                      placeholder="MM/AA"
+                      value={datosTarjeta.vencimiento}
+                      onChange={(e) => setDatosTarjeta({...datosTarjeta, vencimiento: e.target.value})}
+                      maxLength={5}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="cc-csc">CVV</label>
+                    <input
+                      id="cc-csc"
+                      name="ccCsc"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="cc-csc"
+                      placeholder="CVV"
+                      value={datosTarjeta.cvv}
+                      onChange={(e) => setDatosTarjeta({...datosTarjeta, cvv: e.target.value})}
+                      maxLength={4}
+                      pattern="[0-9]{3,4}"
+                    />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="cc-name">Nombre del titular</label>
+                  <input
+                    id="cc-name"
+                    name="ccName"
+                    type="text"
+                    autoComplete="cc-name"
+                    placeholder="Nombre del titular"
+                    value={datosTarjeta.nombreTitular}
+                    onChange={(e) => setDatosTarjeta({...datosTarjeta, nombreTitular: e.target.value})}
+                  />
+                </div>
               </div>
             )}
 
@@ -359,14 +475,22 @@ const CheckoutForm = ({ usuario }) => {
               </div>
             )}
 
+            {errorPago && (
+              <p className="mensaje-validacion" role="alert">
+                {errorPago}
+              </p>
+            )}
+
             <div className="checkout-actions">
               <button 
+                type="button"
                 className="btn-volver"
                 onClick={() => setPaso("envio")}
               >
                 Volver
               </button>
               <button 
+                type="button"
                 className="btn-confirmar"
                 onClick={handleConfirmarCompra}
                 disabled={!metodoPago || loading}
@@ -417,7 +541,7 @@ const CheckoutForm = ({ usuario }) => {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 

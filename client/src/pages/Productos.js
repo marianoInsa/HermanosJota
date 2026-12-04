@@ -85,7 +85,7 @@ function Productos({ showToast }) {
       );
     });
 
-    return [...productosFiltrados].sort((a, b) => {
+    return productosFiltrados.toSorted((a, b) => {
       switch (ordenamiento) {
         case "precioasc":
           return a.Precio - b.Precio;
@@ -114,7 +114,7 @@ function Productos({ showToast }) {
   // Estados de carga o error
   if (loading)
     return (
-      <main>
+      <main id="main-content">
         <div className="buscador-productos">
           <p>Cargando productos...</p>
         </div>
@@ -123,7 +123,7 @@ function Productos({ showToast }) {
 
   if (error)
     return (
-      <main>
+      <main id="main-content">
         <div className="buscador-productos">
           <p>Error: {error}</p>
         </div>
@@ -161,10 +161,12 @@ function Productos({ showToast }) {
 
   //Render principal
   return (
-    <main className="productos-container">
+    <main id="main-content" className="productos-container">
       {/* Botón para mostrar/ocultar filtros en mobile */}
       <button
+        type="button"
         className="btn-toggle-filtros"
+        aria-expanded={mostrarFiltros}
         onClick={() => setMostrarFiltros(!mostrarFiltros)}
       >
         {mostrarFiltros ? "Ocultar filtros ▲" : "Mostrar filtros ▼"}
@@ -177,97 +179,102 @@ function Productos({ showToast }) {
         <h2>Filtros</h2>
 
         {/* Filtro: Categoría - CORREGIDO */}
-        <div className="filtro-seccion">
-          <h3>Categoría</h3>
-          <ul>
-            {categoriasConNombres.map((cat, i) => (
-              <li key={i}>
-                <input
-                  type="checkbox"
-                  id={`cat-${i}`}
-                  value={cat.id}
-                  onChange={handleCategoriaChange}
-                  checked={categoriaSeleccionadas.includes(cat.id)}
-                />
-                <label htmlFor={`cat-${i}`}>{cat.nombre}</label>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <fieldset className="filtro-seccion">
+          <legend>Categoría</legend>
+          {categoriasConNombres.map((cat, i) => (
+            <label key={cat.id || i} htmlFor={`cat-${i}`}>
+              <input
+                type="checkbox"
+                id={`cat-${i}`}
+                value={cat.id}
+                onChange={handleCategoriaChange}
+                checked={categoriaSeleccionadas.includes(cat.id)}
+              />
+              {cat.nombre}
+            </label>
+          ))}
+        </fieldset>
 
         {/* Filtro: Certificación */}
-        <div className="filtro-seccion">
-          <h3>Certificado</h3>
-          <label>
+        <fieldset className="filtro-seccion">
+          <legend>Certificado</legend>
+          <label htmlFor="filtro-certificado">
             <input
+              id="filtro-certificado"
               type="checkbox"
               checked={certificadoSeleccionado}
               onChange={(e) => setCertificadoSeleccionado(e.target.checked)}
             />
             Posee certificación
           </label>
-        </div>
+        </fieldset>
 
         {/* Filtro: Garantía */}
-        <div className="filtro-seccion">
-          <h3>Garantía</h3>
-          <label>
+        <fieldset className="filtro-seccion">
+          <legend>Garantía</legend>
+          <label htmlFor="filtro-garantia">
             <input
+              id="filtro-garantia"
               type="checkbox"
               checked={garantiaSeleccionada}
               onChange={(e) => setGarantiaSeleccionada(e.target.checked)}
             />
             Posee garantía
           </label>
-        </div>
+        </fieldset>
 
         {/* Filtro: Precio */}
-        <div className="filtro-seccion">
-          <h3>Precio</h3>
-          <ul>
-            <li>
-              <input
-                type="radio"
-                name="precio"
-                value="menor"
-                checked={precioSeleccionado === "menor"}
-                onChange={handlePrecioChange}
-              />
-              Hasta ${limiteBajo.toLocaleString("es-AR")}
-            </li>
-            <li>
-              <input
-                type="radio"
-                name="precio"
-                value="menoryMayor"
-                checked={precioSeleccionado === "menoryMayor"}
-                onChange={handlePrecioChange}
-              />
-              ${limiteBajo.toLocaleString("es-AR")} a{" "}
-              ${limiteAlto.toLocaleString("es-AR")}
-            </li>
-            <li>
-              <input
-                type="radio"
-                name="precio"
-                value="mayor"
-                checked={precioSeleccionado === "mayor"}
-                onChange={handlePrecioChange}
-              />
-              Más de ${limiteAlto.toLocaleString("es-AR")}
-            </li>
-          </ul>
+        <fieldset className="filtro-seccion">
+          <legend>Precio</legend>
+          <label htmlFor="precio-menor">
+            <input
+              id="precio-menor"
+              type="radio"
+              name="precio"
+              value="menor"
+              checked={precioSeleccionado === "menor"}
+              onChange={handlePrecioChange}
+            />
+            Hasta ${limiteBajo.toLocaleString("es-AR")}
+          </label>
+          <label htmlFor="precio-medio">
+            <input
+              id="precio-medio"
+              type="radio"
+              name="precio"
+              value="menoryMayor"
+              checked={precioSeleccionado === "menoryMayor"}
+              onChange={handlePrecioChange}
+            />
+            ${limiteBajo.toLocaleString("es-AR")} a{" "}
+            ${limiteAlto.toLocaleString("es-AR")}
+          </label>
+          <label htmlFor="precio-mayor">
+            <input
+              id="precio-mayor"
+              type="radio"
+              name="precio"
+              value="mayor"
+              checked={precioSeleccionado === "mayor"}
+              onChange={handlePrecioChange}
+            />
+            Más de ${limiteAlto.toLocaleString("es-AR")}
+          </label>
 
-          <button className="btn-limpiar" onClick={limpiarFiltros}>
+          <button type="button" className="btn-limpiar" onClick={limpiarFiltros}>
             Limpiar filtros
           </button>
-        </div>
+        </fieldset>
       </aside>
 
       {/* Catálogo de productos */}
       <section className="catalogo">
-        <div className="catalogo-header">
+        <search className="catalogo-header">
+          <label htmlFor="buscar-producto" className="visually-hidden">
+            Buscar producto
+          </label>
           <input
+            id="buscar-producto"
             type="search"
             placeholder="Buscar producto..."
             value={filtro}
@@ -287,7 +294,7 @@ function Productos({ showToast }) {
               <option value="precioasc">Precio (Menor a mayor)</option>
             </select>
           </div>
-        </div>
+        </search>
 
         
         <ProductList

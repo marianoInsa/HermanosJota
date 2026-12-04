@@ -1,5 +1,4 @@
 /* styles/Carrito.css - VERSIÓN ACTUALIZADA CON ESTILO HÍBRIDO */
-@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Poppins:ital,wght@0,100..900&display=swap");
 * {
     margin: 0;
     padding: 0;
@@ -348,8 +347,9 @@ main {
 }
 .nota-pedido textarea::placeholder {color: var(--color-texto);}
 
-.nota-pedido textarea:focus {
-    outline: none;
+.nota-pedido textarea:focus-visible {
+    outline: 2px solid var(--color-dorado);
+    outline-offset: 2px;
     border-color: var(--color-dorado);
     box-shadow: 0 0 0 2px rgba(200, 169, 126, 0.1);
 }

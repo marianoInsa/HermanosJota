@@ -1,14 +1,8 @@
-@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
-
 * {
-  margin-top: none;
+  margin: 0;
   padding: 0;
   box-sizing: border-box;
   font-family: sans-serif;
-}
-
-html {
-  font-size: 15px; /*Este valor equivale a 1rem*/
 }
 
 body, main {
@@ -27,13 +21,23 @@ body, main {
 
 .carrusel {
   display: flex;
-  transition: transform 0.5s ease-in-out;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.carrusel::-webkit-scrollbar {
+  display: none;
 }
 
 .slide {
   min-width: 100%;
+  flex: 0 0 100%;
   height: 70vh;
   position: relative;
+  scroll-snap-align: start;
 }
 
 .slide img {
@@ -105,6 +109,7 @@ body, main {
   font-size: 1.5rem;
   z-index: 10;
   transition: all 0.3s;
+  touch-action: manipulation;
 }
 
 .btn:hover {
@@ -126,24 +131,50 @@ body, main {
   bottom: 20px;
   right: 20px;
   display: flex;
+  align-items: center;
+  gap: 2px;
   z-index: 10;
   background: rgb(245, 230, 211, 0.5);
-  padding: 8px 12px;
+  padding: 6px 10px;
   border-radius: 20px;
 }
 
+.btn-pausa-carrusel {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-texto-oscuro);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 4px;
+  touch-action: manipulation;
+}
+
 .indicador {
+  box-sizing: content-box;
   width: 12px;
   height: 12px;
+  padding: 6px;
+  border: 0;
   border-radius: 50%;
-  background: var(--color-dorado);
-  margin: 0 5px;
+  background-color: var(--color-dorado);
+  background-clip: content-box;
   cursor: pointer;
-  transition: background 0.3s ease;
+  transition: background-color 0.3s ease, width 0.3s ease;
+  touch-action: manipulation;
 }
 
 .indicador.activo {
-  background: var(--color-fondo);
+  width: 28px;
+  border-radius: 999px;
+  background-color: var(--color-fondo);
 }
 
 .secc-vendidos{
@@ -240,6 +271,7 @@ body, main {
 }
 
 .envios-cinta {
+  position: relative;
   padding: 15px 0;
   overflow: hidden;
   white-space: nowrap;
@@ -249,9 +281,41 @@ body, main {
 .cinta-contenido {
   padding: 0;
   display: inline-block;
-  animation: desplazar 10s linear infinite;
   font-weight: bold;
   font-size: 2.5rem;
+}
+
+.envios-cinta.pausada .cinta-contenido {
+  animation-play-state: paused;
+}
+
+.btn-pausa-cinta {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-dorado);
+  border-radius: 999px;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+  opacity: 0.85;
+}
+
+.btn-pausa-cinta:hover {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cinta-contenido {
+    animation: desplazar 10s linear infinite;
+  }
 }
 
 .cinta-contenido span {

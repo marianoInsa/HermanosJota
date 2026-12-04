@@ -8,7 +8,7 @@ import videoWEBM from "../public/videos/Video-institucional-Hermanos-Jota.webm";
 function App() {
   return (
     <div>
-      <main className="principal">
+      <main id="main-content" className="principal">
         <h1 className="contacto__titulo">Nuestra Historia</h1>
         <div className="nuestra-historia">
           <p className="nuestra-historia__texto">
@@ -81,24 +81,25 @@ function App() {
           <h2 className="nuestra-historia__texto__subtitulo">
             Video Institucional - Hermanos Jota
           </h2>
-          <video poster={logo} preload="metadata" controls autoPlay={false}>
-            <source src={videoMP4} type="video/mp4" />
+          <video poster={logo} preload="none" controls width={800} height={450} loading="lazy">
             <source src={videoWEBM} type="video/webm" />
+            <source src={videoMP4} type="video/mp4" />
+            <track kind="captions" srcLang="es" label="Español" src="/captions-es.vtt" />
             Tu navegador no soporta el elemento video.
           </video>
         </div>
 
-        <h1 className="contacto__titulo" id="contacto-form">
+        <h2 className="contacto__titulo" id="contacto-form">
           Haga una pregunta
-        </h1>
+        </h2>
         <div className="contacto">
           <ContactForm />
         </div>
 
         <div className="contacto__container">
-          <h1 className="contacto__titulo" id="contacto-digital-titulo">
+          <h2 className="contacto__titulo" id="contacto-digital-titulo">
             Contacto Digital
-          </h1>
+          </h2>
           <div className="contacto-digital">
             <table className="contacto-digital__tabla">
               <tbody>
@@ -154,9 +155,9 @@ function App() {
             </table>
           </div>
 
-          <h1 className="contacto__titulo" id="contacto-ubicacion-titulo">
+          <h2 className="contacto__titulo" id="contacto-ubicacion-titulo">
             Nuestra Ubicación
-          </h1>
+          </h2>
           <div className="contacto__ubicacion">
             <iframe
               src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3283.2170030862508!2d-58.40964451679717!3d-34.623956088796405!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x95bccae2a0c04a2f%3A0x77f381af8f0ca1fa!2sAv.%20San%20Juan%202847%2C%20C1232AAK%20Cdad.%20Aut%C3%B3noma%20de%20Buenos%20Aires!5e0!3m2!1ses-419!2sar!4v1759593663815!5m2!1ses-419!2sar"

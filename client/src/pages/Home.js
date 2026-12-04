@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import '../styles/Home.css';
 //Carrusel inicial con slides:
 import CarruselHome from '../components/Carousel'
@@ -31,6 +31,7 @@ function obtenerAleatorios(array, n) {
 
 function Home() {
   const { agregarProducto } = useCarrito();
+  const [cintaPausada, setCintaPausada] = useState(false);
   const { data: productos } = useFetch(`${API_BASE_URL}/productos`, {
     initialData: [],
     transform: normalizeProducts,
@@ -45,7 +46,7 @@ function Home() {
   };
     
   return (
-    <main>
+    <main id="main-content">
        <CarruselHome />
        
         {/* Best Sellers */}
@@ -63,22 +64,22 @@ function Home() {
         <section className="secc-inspiraciones">
           <div className="contenedor-inspiraciones">
             <div className="tarjeta-inspiracion">
-              <img src={inspo1} alt="imagen producto" className="tarjeta-foto" />
+              <img src={inspo1} alt="Muebles de madera artesanal para espacios cotidianos" className="tarjeta-foto" loading="lazy" width={600} height={400} />
               <p>Piezas que hacen de tus tareas diarias un placer</p>
             </div>
             <div className="tarjeta-inspiracion">
-              <img src={inspo2} alt="imagen producto" className="tarjeta-foto" />
+              <img src={inspo2} alt="Mobiliario cálido de madera para el living del hogar" className="tarjeta-foto" loading="lazy" width={600} height={400} />
               <p>Muebles que abrazan tu hogar</p>
             </div>
             <div className="tarjeta-inspiracion">
-              <img src={inspo3} alt="imagen producto" className="tarjeta-foto" />
+              <img src={inspo3} alt="Muebles de dormitorio de diseño artesanal en madera" className="tarjeta-foto" loading="lazy" width={600} height={400} />
               <p>Diseños que acompañan tu descanso</p>
             </div>
           </div>
         </section>
 
         {/* Envíos a todo el país */}
-        <div className="envios-cinta">
+        <div className={`envios-cinta ${cintaPausada ? "pausada" : ""}`}>
           <div className="cinta-contenido">
             <span> Envíos a todo el país </span>
             <span> Envíos a todo el país </span>
@@ -91,6 +92,14 @@ function Home() {
             <span>Envíos a todo el país</span>
             <span>Envíos a todo el país</span>
           </div>
+          <button
+            type="button"
+            className="btn-pausa-cinta"
+            aria-label={cintaPausada ? "Reanudar cinta de envíos" : "Pausar cinta de envíos"}
+            onClick={() => setCintaPausada((prev) => !prev)}
+          >
+            {cintaPausada ? "▶" : "❚❚"}
+          </button>
         </div>
 
         {/* Acabados naturales */}
@@ -99,21 +108,21 @@ function Home() {
           <div className="caracteristicas">
             <div className="contenedor-caracteristicas">
               <div className="contenedor-img-carac">
-                <img src={aceite} alt="imagen descriptiva" className="img_custom" />
+                <img src={aceite} alt="Acabado natural con aceite de lino prensado en frío" className="img_custom" loading="lazy" width={300} height={200} />
               </div>
               <h3>Aceite de lino</h3>
               <p>100% natural prensado en frío. Ideal para muebles de uso diario.</p>
             </div>
             <div className="contenedor-caracteristicas">
               <div className="contenedor-img-carac">
-                <img src={cera} alt="imagen descriptiva" className="img_custom" />
+                <img src={cera} alt="Acabado artesanal con cera de abejas natural" className="img_custom" loading="lazy" width={300} height={200} />
               </div>
               <h3>Cera de abejas</h3>
               <p>Origen local certificado. Perfecta para terminación premium.</p>
             </div>
             <div className="contenedor-caracteristicas">
               <div className="contenedor-img-carac">
-                <img src={tintes} alt="imagen descriptiva" className="img_custom" />
+                <img src={tintes} alt="Acabado con tintes vegetales de base agua" className="img_custom" loading="lazy" width={300} height={200} />
               </div>
               <h3>Tintes vegetales</h3>
               <p>Base agua con pigmentos naturales. Usado cuando se requiere color.</p>

@@ -97,7 +97,15 @@ export default function ContactForm() {
       mensaje: true,
     });
 
-    return !Object.values(newErrors).some((error) => error !== "");
+    const firstInvalid = ["nombre", "email", "mensaje"].find(
+      (field) => newErrors[field] !== ""
+    );
+    if (firstInvalid) {
+      document.getElementById(firstInvalid)?.focus();
+      return false;
+    }
+
+    return true;
   };
 
   const handleChange = (e) => {
@@ -239,6 +247,7 @@ export default function ContactForm() {
         id="nombre"
         name="nombre"
         type="text"
+        autoComplete="name"
         value={formData.nombre}
         onChange={handleChange}
         onBlur={handleBlur}
@@ -268,6 +277,8 @@ export default function ContactForm() {
         id="email"
         name="email"
         type="email"
+        autoComplete="email"
+        spellCheck={false}
         value={formData.email}
         onChange={handleChange}
         onBlur={handleBlur}

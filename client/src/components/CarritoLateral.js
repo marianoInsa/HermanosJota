@@ -1,7 +1,18 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import "../styles/CarritoLateral.css";
 import { useCarrito } from "../context/CarritoContext";
+
+function isBackdropClick(event, dialog) {
+  if (!dialog || event.target !== dialog) return false;
+  const rect = dialog.getBoundingClientRect();
+  return (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  );
+}
 
 function CarritoLateral() {
   const {
@@ -19,33 +30,77 @@ function CarritoLateral() {
     loading 
   } = useCarrito();
 
+  const dialogRef = useRef(null);
+  const backdropPointerDownRef = useRef(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isCarritoAbierto) {
+      if (!dialog.open && typeof dialog.showModal === "function") {
+        dialog.showModal();
+      }
+    } else if (dialog.open && typeof dialog.close === "function") {
+      dialog.close();
+    }
+  }, [isCarritoAbierto]);
+
+  const handleDialogClose = () => {
+    if (isCarritoAbierto) {
+      toggleCarrito();
+    }
+  };
+
+  const handlePointerDown = (e) => {
+    const supportsClosedBy =
+      typeof HTMLDialogElement !== "undefined" &&
+      "closedBy" in HTMLDialogElement.prototype;
+    if (supportsClosedBy) {
+      backdropPointerDownRef.current = false;
+      return;
+    }
+    backdropPointerDownRef.current = isBackdropClick(e, dialogRef.current);
+  };
+
+  const handlePointerUp = (e) => {
+    if (!backdropPointerDownRef.current) return;
+    backdropPointerDownRef.current = false;
+    if (isBackdropClick(e, dialogRef.current) && isCarritoAbierto) {
+      toggleCarrito();
+    }
+  };
+
   const getPrecioProducto = (producto) => {
     return producto.precio || producto.Precio || producto.price || 0;
   };
 
-  if (loading) {
-    return (
-      <aside className={`carrito-lateral ${isCarritoAbierto ? "abierto" : ""}`}>
-        <div className="carrito-header">
-          <h2>Carrito</h2>
-          <button onClick={toggleCarrito} className="btnCerrarCarrito">×</button>
-        </div>
-        <div className="carrito-productos">
-          <p>Cargando carrito...</p>
-        </div>
-      </aside>
-    );
-  }
-
   return (
-    <aside className={`carrito-lateral ${isCarritoAbierto ? "abierto" : ""}`}>
+    <dialog
+      ref={dialogRef}
+      className={`carrito-lateral ${isCarritoAbierto ? "abierto" : ""}`}
+      aria-labelledby="carrito-titulo"
+      onClose={handleDialogClose}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      {...({ closedby: "any" })}
+    >
       <div className="carrito-header">
-        <h2>Carrito</h2>
-        <button onClick={toggleCarrito} className="btnCerrarCarrito">×</button>
+        <h2 id="carrito-titulo">Carrito</h2>
+        <button
+          type="button"
+          onClick={toggleCarrito}
+          className="btnCerrarCarrito"
+          aria-label="Cerrar carrito"
+        >
+          ×
+        </button>
       </div>
 
       <div className="carrito-productos">
-        {carrito.length === 0 ? (
+        {loading ? (
+          <p>Cargando carrito...</p>
+        ) : carrito.length === 0 ? (
           <p style={{textAlign: 'center', color: 'var(--color-texto-medio)', marginTop: '2rem'}}>
             El carrito está vacío
           </p>
@@ -87,18 +142,32 @@ function CarritoLateral() {
                     <h4>{producto.nombre || producto.titulo}</h4>
                     <div className="carrito-controles">
                       <div className="controles-izquierda">
-                        <button onClick={() => restarCantidad(productoId)}>-</button>
+                        <button
+                          type="button"
+                          aria-label="Restar cantidad"
+                          onClick={() => restarCantidad(productoId)}
+                        >
+                          -
+                        </button>
                         <span className="cantidad-display">{producto.cantidad}</span>
-                        <button onClick={() => sumarCantidad(productoId)}>+</button>
+                        <button
+                          type="button"
+                          aria-label="Sumar cantidad"
+                          onClick={() => sumarCantidad(productoId)}
+                        >
+                          +
+                        </button>
                       </div>
                       <div className="controles-derecha">
                         <span className="precio-producto">
                           ${(precioProducto * producto.cantidad).toLocaleString()}
                         </span>
                         <button 
+                          type="button"
                           className="btn-eliminar" 
                           onClick={() => eliminarProducto(productoId)}
                           title="Eliminar producto"
+                          aria-label="Eliminar producto"
                         >
                           🗑️
                         </button>
@@ -112,7 +181,7 @@ function CarritoLateral() {
         )}
       </div>
 
-      {carrito.length > 0 && (
+      {!loading && carrito.length > 0 && (
         <div className="carrito-footer">
           <div className="carrito-totales">
             <div className="total-linea">
@@ -138,7 +207,7 @@ function CarritoLateral() {
             </div>
           </div>
           
-          <button onClick={vaciarCarrito} className="btnVaciarCarrito">
+          <button type="button" onClick={vaciarCarrito} className="btnVaciarCarrito">
             Vaciar Carrito
           </button>
           <Link to="/carrito" className="btn-pagar" onClick={toggleCarrito}>
@@ -146,7 +215,7 @@ function CarritoLateral() {
           </Link>
         </div>
       )}
-    </aside>
+    </dialog>
   );
 }
 

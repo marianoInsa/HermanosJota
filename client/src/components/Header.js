@@ -1,5 +1,5 @@
-import React, { useState, useRef, useContext } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState, useRef, useContext, useEffect } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { useTheme } from "../context/ThemeContext";
@@ -28,35 +28,67 @@ function Header() {
   const userMenuRef = useRef(null);
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!showUserMenu) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowUserMenu(false);
+      }
+    };
+
+    const handlePointerDown = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setShowUserMenu(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [showUserMenu]);
+
   return (
     <header className="header-sticky">
+      <a href="#main-content" className="skip-link visually-hidden">
+        Saltar al contenido principal
+      </a>
       <div className="header-marca">
         <img src={logo} alt="Logo Hermanos Jota" id="logo" />
         <p>Hermanos Jota</p>
       </div>
 
-      <nav className={`header-nav ${isMobile && menuOpen ? "open" : ""}`}>
+      <nav aria-label="Principal" className={`header-nav ${isMobile && menuOpen ? "open" : ""}`}>
         {isMobile && (
-          <span className="close" onClick={() => setMenuOpen(false)}>
+          <button
+            type="button"
+            className="close btn-icon-reset"
+            aria-label="Cerrar menú"
+            onClick={() => setMenuOpen(false)}
+          >
             &times;
-          </span>
+          </button>
         )}
         <ul>
           <li>
-            <Link to="/">INICIO</Link>
+            <NavLink to="/" end>INICIO</NavLink>
           </li>
           <li>
-            <Link to="/productos">PRODUCTOS</Link>
+            <NavLink to="/productos">PRODUCTOS</NavLink>
           </li>
           <li>
-            <Link to="/contacto">CONTACTO</Link>
+            <NavLink to="/contacto">CONTACTO</NavLink>
           </li>
           {/* Solo mostrar Administrar si es admin */}
           {(esAdmin || esEditor) && (
             <li>
-              <Link to="/admin" className="admin-link">
+              <NavLink to="/admin" className="admin-link">
                 ADMINISTRAR
-              </Link>
+              </NavLink>
             </li>
           )}
         </ul>
@@ -64,10 +96,12 @@ function Header() {
 
       <div className="header-right">
         <div className="switch-theme">
-            <button 
+          <button
+            type="button"
             className="theme-toggle material-symbols-outlined"
             onClick={toggleTheme}
             title="Cambiar tema"
+            aria-label={theme === "light" ? "Activar modo oscuro" : "Activar modo claro"}
           >
             {theme === "light" ? "dark_mode" : "light_mode"}
           </button>
@@ -75,10 +109,14 @@ function Header() {
         {/* Icono usuario */}
         <div className="user-container" ref={userMenuRef}>
 
-          <span
-            className={`material-symbols-outlined header-usuario user-container ${
+          <button
+            type="button"
+            className={`btn-icon-reset material-symbols-outlined header-usuario ${
               usuario ? "logueado" : ""
             }`}
+            aria-label={usuario ? `Menú de ${usuario.nombre}` : "Iniciar sesión"}
+            aria-expanded={usuario ? showUserMenu : undefined}
+            aria-haspopup={usuario ? "menu" : "dialog"}
             onClick={() => {
               if (usuario) {
                 setShowUserMenu((prev) => !prev);
@@ -89,7 +127,7 @@ function Header() {
             title={usuario ? `${usuario?.nombre}` : "Iniciar sesión"}
           >
             account_circle
-          </span>
+          </button>
 
           {/* Menú desplegable para cerrar sesion o ver perfil */}
           {usuario && showUserMenu && (
@@ -148,7 +186,12 @@ function Header() {
         )}
 
         
-        <div className="header-carrito-container" onClick={toggleCarrito}>
+        <button
+          type="button"
+          className="btn-icon-reset header-carrito-container"
+          aria-label={`Abrir carrito (${cantidadProductos} productos)`}
+          onClick={toggleCarrito}
+        >
           <span
             className="header-carrito material-symbols-outlined"
             title="Carrito"
@@ -158,16 +201,23 @@ function Header() {
           <span className={`numerito ${bounce ? "bounce" : ""}`}>
             {cantidadProductos} 
           </span>
-        </div>
+        </button>
 
         {/* Menú hamburguesa para móvil */}
         {isMobile && (
-          <img
-            src={menu}
-            alt="Icono Hamburguesa Menu"
-            className="header-menu"
+          <button
+            type="button"
+            className="btn-icon-reset header-menu-btn"
+            aria-label="Abrir menú de navegación"
+            aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
-          />
+          >
+            <img
+              src={menu}
+              alt=""
+              className="header-menu"
+            />
+          </button>
         )}
       </div>
     </header>
