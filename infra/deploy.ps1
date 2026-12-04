@@ -80,7 +80,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 [PSCustomObject]@{
   clientUrl           = $outputs.clientUrl.value
-  backendInternalFqdn = $outputs.backendInternalFqdn.value
+  backendFqdn         = $outputs.backendFqdn.value
   oidcClientId        = $outputs.oidcClientId.value
   oidcPrincipalId     = $outputs.oidcPrincipalId.value
   environmentName     = $outputs.environmentName.value
