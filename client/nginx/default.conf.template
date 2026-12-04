@@ -6,39 +6,43 @@ server {
 
   gzip on;
   gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
+  include /etc/nginx/conf.d/backend-upstream.inc;
 
   location = /env-config.js {
     add_header Cache-Control "no-store, no-cache, must-revalidate";
   }
 
   location = /health {
-    proxy_pass ${BACKEND_URL};
+    proxy_pass $backend_origin;
     proxy_http_version 1.1;
-    proxy_set_header Host $proxy_host;
+    proxy_set_header Host $backend_host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_ssl_server_name on;
+    proxy_ssl_name $backend_sni;
   }
 
   location /api/ {
-    proxy_pass ${BACKEND_URL};
+    proxy_pass $backend_origin;
     proxy_http_version 1.1;
-    proxy_set_header Host $proxy_host;
+    proxy_set_header Host $backend_host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_ssl_server_name on;
+    proxy_ssl_name $backend_sni;
   }
 
   location /images/ {
-    proxy_pass ${BACKEND_URL};
+    proxy_pass $backend_origin;
     proxy_http_version 1.1;
-    proxy_set_header Host $proxy_host;
+    proxy_set_header Host $backend_host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_ssl_server_name on;
+    proxy_ssl_name $backend_sni;
   }
 
   location / {

@@ -130,8 +130,9 @@ resource backendApp 'Microsoft.App/containerApps@2024-03-01' = {
     workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
+      // ACA Express lacks internal service discovery; write/admin routes are enforced by JWT/RBAC (verificarToken/verificarRol)
       ingress: {
-        external: false
+        external: true
         targetPort: 4000
         transport: 'http'
         allowInsecure: false
@@ -168,6 +169,10 @@ resource backendApp 'Microsoft.App/containerApps@2024-03-01' = {
             {
               name: 'NODE_ENV'
               value: 'production'
+            }
+            {
+              name: 'CORS_ORIGINS'
+              value: 'https://${prefix}-client.${managedEnv.properties.defaultDomain}'
             }
             {
               name: 'MONGO_URI'
@@ -285,7 +290,7 @@ resource clientApp 'Microsoft.App/containerApps@2024-03-01' = {
 }
 
 output clientUrl string = 'https://${clientApp.properties.configuration.ingress.fqdn}'
-output backendInternalFqdn string = backendApp.properties.configuration.ingress.fqdn
+output backendFqdn string = backendApp.properties.configuration.ingress.fqdn
 output oidcClientId string = ghaIdentity.properties.clientId
 output oidcPrincipalId string = ghaIdentity.properties.principalId
 output environmentName string = managedEnv.name
