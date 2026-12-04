@@ -9,3 +9,22 @@ export const RECAPTCHA_SITE_KEY =
   runtimeEnv.REACT_APP_RECAPTCHA_SITE_KEY ||
   process.env.REACT_APP_RECAPTCHA_SITE_KEY ||
   "";
+
+const MEDIA_BASE_URL = API_BASE_URL.replace(/\/api$/, "");
+
+export function normalizeProductImages(producto, fallbackHoverToMain = true) {
+  if (!producto) return producto;
+  return {
+    ...producto,
+    imagen: `${MEDIA_BASE_URL}${producto.imagen}`,
+    imagenHover: producto.imagenHover
+      ? `${MEDIA_BASE_URL}${producto.imagenHover}`
+      : fallbackHoverToMain
+      ? `${MEDIA_BASE_URL}${producto.imagen}`
+      : null,
+  };
+}
+
+export function normalizeProducts(list) {
+  return Array.isArray(list) ? list.map((p) => normalizeProductImages(p, true)) : [];
+}

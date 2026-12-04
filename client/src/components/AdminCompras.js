@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useContext, useCallback } from "react";
+import React, { useState, useContext } from "react";
 import "../styles/AdminCompras.css";
 import { AuthContext } from "../context/AuthContext";
 import { API_BASE_URL } from "../config/api";
+import { useFetch } from "../hooks/useFetch";
 
 const AdminCompras = () => {
-  const [loading, setLoading] = useState(false);
-  const [compras, setCompras] = useState([]);
   const [filtros, setFiltros] = useState({
     estado: "",
     pagoEstado: "",
@@ -15,34 +14,15 @@ const AdminCompras = () => {
   const { usuario } = useContext(AuthContext);
   const token = localStorage.getItem("token");
 
-  const fetchCompras = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/compras/admin/todas`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      
-      if (!res.ok) throw new Error("Error cargando compras");
-      
-      const data = await res.json();
-      setCompras(Array.isArray(data.compras) ? data.compras : []);
-    } catch (err) {
-      console.error("Error cargando compras:", err);
-      alert("Error al cargar las compras");
-    } finally {
-      setLoading(false);
+  const { data: compras, setData: setCompras, loading } = useFetch(
+    `${API_BASE_URL}/compras/admin/todas`,
+    {
+      auth: true,
+      enabled: Boolean(usuario),
+      initialData: [],
+      transform: (d) => (Array.isArray(d.compras) ? d.compras : []),
     }
-  }, [token]);
-
-  useEffect(() => {
-    if (!usuario || !token) {
-      alert("Debes iniciar sesión");
-      window.location.href = "/login";
-      return;
-    }
-    
-    fetchCompras();
-  }, [usuario, token, fetchCompras]);
+  );
 
   //  Filtrar y ordenar compras con estructura actual
   const comprasFiltradas = compras

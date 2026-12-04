@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 //carrusel
 import slide1 from '../images/Home/slide1.png';
 import slide2 from '../images/Home/slide2.png';
@@ -9,7 +9,6 @@ const slides = [slide1, slide2, slide3];
 function HomeCarousel() {
   const [currentSlide, setCurrentSlide] = useState(0);
     const slideTime = 6000; // 6 segundos
-    const carruselRef = useRef(null);
   //Carrusel de slides inicial
     useEffect(() => {
       const interval = setInterval(() => {
@@ -24,7 +23,7 @@ function HomeCarousel() {
   return (
     <>
         <div className="carrusel-container">
-          <div className="carrusel" ref={carruselRef} style={{ transform: `translateX(-${currentSlide * 100}%)`, transition: 'transform 0.5s ease' }}>
+          <div className="carrusel" style={{ transform: `translateX(-${currentSlide * 100}%)`, transition: 'transform 0.5s ease' }}>
             <div className="slide">
               <img src={slide1} alt="Muebles estilo moderno" />
               <div className="slide-info">

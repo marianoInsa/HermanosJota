@@ -1,42 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/AdminProductList.css";
-import { API_BASE_URL } from '../config/api';
+import { API_BASE_URL, normalizeProducts } from '../config/api';
+import { useFetch } from "../hooks/useFetch";
 
 const AdminProductList = ({ onAddProductClick, showToast }) => {
-  const [productos, setProductos] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: productos, setData: setProductos, loading } = useFetch(`${API_BASE_URL}/productos`, {
+    initialData: [],
+    transform: normalizeProducts,
+  });
   const navigate = useNavigate();
-
-  // Cargar productos
-  useEffect(() => {
-    const fetchProductos = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/productos`);
-
-        if (!response.ok) throw new Error("Error cargando productos");
-        const data = await response.json();
-const productosConUrls = data.map((p) => ({
-  ...p,
-  imagen: `${API_BASE_URL.replace('/api', '')}${p.imagen}`,
-  imagenHover: p.imagenHover ? 
-    `${API_BASE_URL.replace('/api', '')}${p.imagenHover}` : 
-    `${API_BASE_URL.replace('/api', '')}${p.imagen}`
-}));
-setProductos(productosConUrls);
-      } catch (error) {
-        console.error("Error:", error);
-        if (showToast) {
-          showToast("Error al cargar los productos", "error");
-        } else {
-          alert("Error al cargar los productos");
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchProductos();
-  }, [showToast]);
 
   const eliminarProducto = async (id) => {
     if (window.confirm("¿Estás seguro de que quieres eliminar este producto?")) {

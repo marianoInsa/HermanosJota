@@ -1,23 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import '../styles/TarjetaProd.css';
 
 function TarjetasProductos({ productos, mostrarMax, onAddToCart }) {
-  const [mostrar, setMostrar] = useState(false);
-
-  useEffect(() => {
-    if (productos.length > 0) {
-      const timeout = setTimeout(() => setMostrar(true), 100);
-      return () => clearTimeout(timeout);
-    }
-  }, [productos]);
-
   const lista = mostrarMax ? productos.slice(0, mostrarMax) : productos;
 
   return (
     <>
       {lista.map((producto) => (
-        <div key={producto._id} className={`tarjeta-producto ${mostrar ? 'mostrar' : ''}`}>
+        <div key={producto._id} className="tarjeta-producto">
           <div className="fondo-tarjeta">
             <div className='info-producto'>
               <Link to={`/ProductDetail/${producto._id}`}>

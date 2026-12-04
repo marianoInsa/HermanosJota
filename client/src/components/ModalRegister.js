@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useCallback } from "react";
 import "../styles/HeaderFooter.css";
 import { validarEmail } from "../utils/validarEmail";
 import ReCaptchaCheckbox from "./ReCaptchaCheckbox";
 import { API_BASE_URL, RECAPTCHA_SITE_KEY } from "../config/api";
 
-function ModalRegister({ show, onClose, onLogin, onShowLogin }) {
+function ModalRegisterContent({ onClose, onLogin, onShowLogin }) {
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,26 +18,14 @@ function ModalRegister({ show, onClose, onLogin, onShowLogin }) {
   const [captchaToken, setCaptchaToken] = useState(null);
   const [errors, setErrors] = useState({ captcha: "" });
 
-  const handleCaptchaVerify = (token) => {
+  const handleCaptchaVerify = useCallback((token) => {
     console.log("ReCAPTCHA verificado, token:", token);
     setCaptchaToken(token);
     setErrors((prev) => ({
       ...prev,
       captcha: "",
     }));
-  };
-
-  useEffect(() => {
-    if (show) {
-      setNombre("");
-      setEmail("");
-      setPassword("");
-      setPassword2("");
-      setError("");
-    }
-  }, [show]);
-
-  if (!show) return null;
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -99,7 +87,7 @@ function ModalRegister({ show, onClose, onLogin, onShowLogin }) {
   };
 
   return (
-    <div className="modal" style={{ display: show ? "flex" : "none" }}>
+    <div className="modal" style={{ display: "flex" }}>
       <div className="modal-content">
         <div className="botones-cerrar-volver">
           <span
@@ -189,6 +177,11 @@ function ModalRegister({ show, onClose, onLogin, onShowLogin }) {
       </div>
     </div>
   );
+}
+
+function ModalRegister({ show, ...props }) {
+  if (!show) return null;
+  return <ModalRegisterContent {...props} />;
 }
 
 export default ModalRegister;

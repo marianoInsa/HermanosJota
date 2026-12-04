@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import "../styles/AdminForm.css";
 import { API_BASE_URL } from '../config/api';
-const AdminCategoriaForm = ({ editMode = false, inPanel = false, showToast, categoriaId, onBackClick }) => {
+import { useFetch } from "../hooks/useFetch";
+
+const DEFAULT_CATEGORIA = {
+  nombre: "",
+  descripcion: "",
+  activa: true
+};
+
+const AdminCategoriaFormInner = ({ initialCategoria, editMode = false, inPanel = false, showToast, categoriaId, onBackClick }) => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
-  const [categoria, setCategoria] = useState({
-    nombre: "",
-    descripcion: "",
-    activa: true
-  });
+  const [categoria, setCategoria] = useState(initialCategoria);
 
   // Validaciones en tiempo real
   const validateField = (name, value) => {
@@ -41,28 +45,6 @@ const AdminCategoriaForm = ({ editMode = false, inPanel = false, showToast, cate
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
-
-  // Cargar categoría si está en modo edición
-  useEffect(() => {
-    if (editMode && categoriaId) {
-      const fetchCategoria = async () => {
-        try {
-          const response = await fetch(`${API_BASE_URL}/categories/${categoriaId}`);
-          if (!response.ok) throw new Error("Error cargando categoría");
-          const data = await response.json();
-          setCategoria(data);
-        } catch (error) {
-          console.error("Error:", error);
-          if (showToast) {
-            showToast("Error al cargar la categoría", "error");
-          } else {
-            alert("Error al cargar la categoría");
-          }
-        }
-      };
-      fetchCategoria();
-    }
-  }, [editMode, categoriaId, showToast]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -222,6 +204,43 @@ const AdminCategoriaForm = ({ editMode = false, inPanel = false, showToast, cate
         </div>
       </form>
     </div>
+  );
+};
+
+const AdminCategoriaForm = ({ editMode = false, inPanel = false, showToast, categoriaId, onBackClick }) => {
+  const { data: categoriaData, loading: loadingCategoria, error: fetchError } = useFetch(
+    `${API_BASE_URL}/categories/${categoriaId}`,
+    { enabled: Boolean(editMode && categoriaId) }
+  );
+
+  if (editMode) {
+    if (loadingCategoria) return <div className="loading">Cargando categoría...</div>;
+    if (fetchError) return <div className="error-message">Error al cargar la categoría: {fetchError}</div>;
+    if (!categoriaData) return null;
+
+    return (
+      <AdminCategoriaFormInner
+        key={categoriaId}
+        initialCategoria={{ ...DEFAULT_CATEGORIA, ...categoriaData }}
+        editMode={editMode}
+        inPanel={inPanel}
+        showToast={showToast}
+        categoriaId={categoriaId}
+        onBackClick={onBackClick}
+      />
+    );
+  }
+
+  return (
+    <AdminCategoriaFormInner
+      key="new"
+      initialCategoria={DEFAULT_CATEGORIA}
+      editMode={editMode}
+      inPanel={inPanel}
+      showToast={showToast}
+      categoriaId={categoriaId}
+      onBackClick={onBackClick}
+    />
   );
 };
 

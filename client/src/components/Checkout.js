@@ -1,31 +1,29 @@
-import React, { useState, useContext, useEffect } from "react";
+import React, { useState, useContext } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { API_BASE_URL } from "../config/api";
 import "../styles/Checkout.css";
 
-const Checkout = () => {
+const CheckoutForm = ({ usuario }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { usuario } = useContext(AuthContext);
   const { vaciarCarrito } = useCarrito();
   
   const { carrito, subtotal, costoEnvio, total, nota } = location.state || {};
   
   const [paso, setPaso] = useState("envio");
   const [loading, setLoading] = useState(false);
-  const [datosCargados, setDatosCargados] = useState(false);
 
-  // Datos del formulario - Inicialmente vacíos
+  // Datos del formulario inicializados desde usuario
   const [datosEnvio, setDatosEnvio] = useState({
-    nombreCompleto: "",
-    dni: "",
-    telefono: "",
-    direccionCalle: "",
-    direccionLocalidad: "",
-    direccionProvincia: "",
-    direccionPais: "Argentina",
+    nombreCompleto: usuario?.nombreCompleto || "",
+    dni: usuario?.dni || "",
+    telefono: usuario?.telefono || "",
+    direccionCalle: usuario?.direccionCalle || "",
+    direccionLocalidad: usuario?.direccionLocalidad || "",
+    direccionProvincia: usuario?.direccionProvincia || "",
+    direccionPais: usuario?.direccionPais || "Argentina",
     codigoPostal: ""
   });
 
@@ -36,24 +34,6 @@ const Checkout = () => {
     cvv: "",
     nombreTitular: ""
   });
-
-  // Cargar datos del usuario si existen - SOLO UNA VEZ
-  useEffect(() => {
-    if (usuario && !datosCargados) {
-      setDatosEnvio(prev => ({
-        ...prev,
-        nombreCompleto: usuario.nombreCompleto || "",
-        dni: usuario.dni || "",
-        telefono: usuario.telefono || "",
-        direccionCalle: usuario.direccionCalle || "",
-        direccionLocalidad: usuario.direccionLocalidad || "",
-        direccionProvincia: usuario.direccionProvincia || "",
-        direccionPais: usuario.direccionPais || "Argentina"
-        // codigoPostal se mantiene vacío si no existe en el usuario
-      }));
-      setDatosCargados(true);
-    }
-  }, [usuario, datosCargados]);
 
   // Validar que todos los campos requeridos estén llenos antes de continuar
   const validarDatosEnvio = () => {
@@ -177,7 +157,7 @@ const Checkout = () => {
           <div className="checkout-paso">
             <h2>Datos de Envío</h2>
             <div className="info-usuario">
-              {datosCargados && (
+              {Boolean(usuario) && (
                 <p className="mensaje-info">
                   {usuario.nombreCompleto ? 
                     "Hemos cargado tus datos. Puedes editarlos si es necesario:" : 
@@ -438,6 +418,16 @@ const Checkout = () => {
         </div>
       </div>
     </div>
+  );
+};
+
+const Checkout = () => {
+  const { usuario } = useContext(AuthContext);
+  return (
+    <CheckoutForm
+      key={usuario?._id || usuario?.id || usuario?.email || "anon"}
+      usuario={usuario}
+    />
   );
 };
 

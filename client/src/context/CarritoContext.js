@@ -1,5 +1,5 @@
 // context/CarritoContext.js - AGREGAR CÁLCULO DE ENVÍO
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { cargarCarrito, guardarCarrito } from '../components/CarritoStorage';
 
 const CarritoContext = createContext();
@@ -16,7 +16,19 @@ export const CarritoProvider = ({ children }) => {
   const [carrito, setCarrito] = useState([]);
   const [isCarritoAbierto, setIsCarritoAbierto] = useState(false);
   const [bounce, setBounce] = useState(false);
-  const [loading, setLoading] = useState(true); 
+  const [loading, setLoading] = useState(true);
+  const bounceTimeoutRef = useRef(null);
+
+  const triggerBounce = () => {
+    if (bounceTimeoutRef.current) {
+      clearTimeout(bounceTimeoutRef.current);
+    }
+    setBounce(true);
+    bounceTimeoutRef.current = setTimeout(() => {
+      setBounce(false);
+      bounceTimeoutRef.current = null;
+    }, 300);
+  };
 
   // Función auxiliar para obtener el precio del producto
   const getPrecioProducto = (producto) => {
@@ -25,29 +37,33 @@ export const CarritoProvider = ({ children }) => {
 
   // Cargar carrito al inicializar
   useEffect(() => {
+    let ignore = false;
     const cargarCarritoInicial = async () => {
       try {
         const usuario = localStorage.getItem("emailUsuario");
         const carritoCargado = await cargarCarrito(usuario);
-        setCarrito(carritoCargado || []);
+        if (!ignore) {
+          setCarrito(carritoCargado || []);
+        }
       } catch (error) {
         console.error("Error cargando carrito:", error);
-        setCarrito([]); 
+        if (!ignore) {
+          setCarrito([]);
+        }
       } finally {
-        setLoading(false); 
+        if (!ignore) {
+          setLoading(false);
+        }
       }
     };
     cargarCarritoInicial();
+    return () => {
+      ignore = true;
+      if (bounceTimeoutRef.current) {
+        clearTimeout(bounceTimeoutRef.current);
+      }
+    };
   }, []);
-
-  // Efecto para el bounce del numerito
-  useEffect(() => {
-    if (carrito && carrito.length > 0) { 
-      setBounce(true);
-      const timeout = setTimeout(() => setBounce(false), 300);
-      return () => clearTimeout(timeout);
-    }
-  }, [carrito]);
 
   // Calcular subtotal
   const calcularSubtotal = () => {
@@ -98,6 +114,7 @@ export const CarritoProvider = ({ children }) => {
     }
 
     setCarrito(nuevoCarrito);
+    triggerBounce();
     const usuario = localStorage.getItem("emailUsuario");
     await guardarCarrito(usuario, nuevoCarrito);
   };
@@ -107,6 +124,7 @@ export const CarritoProvider = ({ children }) => {
     const currentCarrito = carrito || [];
     const nuevoCarrito = currentCarrito.filter(p => (p.id || p._id) !== id);
     setCarrito(nuevoCarrito);
+    triggerBounce();
     const usuario = localStorage.getItem("emailUsuario");
     await guardarCarrito(usuario, nuevoCarrito);
   };
@@ -125,6 +143,7 @@ export const CarritoProvider = ({ children }) => {
       (p.id || p._id) === id ? { ...p, cantidad: p.cantidad + 1 } : p
     );
     setCarrito(nuevoCarrito);
+    triggerBounce();
     const usuario = localStorage.getItem("emailUsuario");
     await guardarCarrito(usuario, nuevoCarrito);
   };
@@ -136,6 +155,7 @@ export const CarritoProvider = ({ children }) => {
       (p.id || p._id) === id ? { ...p, cantidad: p.cantidad > 1 ? p.cantidad - 1 : 1 } : p
     );
     setCarrito(nuevoCarrito);
+    triggerBounce();
     const usuario = localStorage.getItem("emailUsuario");
     await guardarCarrito(usuario, nuevoCarrito);
   };

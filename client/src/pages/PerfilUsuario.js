@@ -1,72 +1,14 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useContext } from "react";
 import "../styles/PerfilUsuario.css";
 import { API_BASE_URL } from "../config/api";
-import { AuthContext } from "../context/AuthContext"; 
+import { AuthContext } from "../context/AuthContext";
+import { useFetch } from "../hooks/useFetch";
 
-function PerfilUsuario() {
-  const [perfil, setPerfil] = useState({
-    nombre: "",
-    email: "",
-    dni: "",
-    telefono: "",
-    direccionCalle: "",
-    direccionLocalidad: "",
-    direccionProvincia: "",
-    direccionPais: "",
-  });
+function PerfilForm({ initialPerfil, logout }) {
+  const [perfil, setPerfil] = useState(initialPerfil);
   const [editable, setEditable] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const { usuario, logout } = useContext(AuthContext); 
-
-  useEffect(() => {
-    const fetchUsuario = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        
-        if (!token || !usuario) {
-          setError("No autorizado");
-          setLoading(false);
-          return;
-        }
-
-        const res = await fetch(`${API_BASE_URL}/usuario`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!res.ok) {
-          const data = await res.json();
-          setError(data.error || "Error al obtener los datos del usuario");
-          setLoading(false);
-          return;
-        }
-
-        const data = await res.json();
-        setPerfil({
-          nombre: data.usuario.nombreCompleto || "",
-          email: data.usuario.email || usuario.email || "", 
-          dni: data.usuario.dni || "",
-          telefono: data.usuario.telefono || "",
-          direccionCalle: data.usuario.direccionCalle || "",
-          direccionLocalidad: data.usuario.direccionLocalidad || "",
-          direccionProvincia: data.usuario.direccionProvincia || "",
-          direccionPais: data.usuario.direccionPais || "",
-        });
-        setLoading(false);
-      } catch (err) {
-        console.error(err);
-        setError("No se pudieron cargar los datos del usuario");
-        setLoading(false);
-      }
-    };
-
-    if (usuario) {
-      fetchUsuario();
-    }
-  }, [usuario]); 
+  const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -74,8 +16,8 @@ function PerfilUsuario() {
   };
 
   const handleActualizar = async () => {
-    setLoading(true);
-    setError("");
+    setSaving(true);
+    setSubmitError("");
     try {
       const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/usuario`, {
@@ -95,19 +37,19 @@ function PerfilUsuario() {
         }),
       });
 
-      setLoading(false);
+      setSaving(false);
 
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error || "Error al actualizar los datos");
+        setSubmitError(data.error || "Error al actualizar los datos");
         return;
       }
 
       alert("Datos actualizados correctamente");
       setEditable(false);
     } catch (err) {
-      setError("No se pudo conectar con el servidor");
-      setLoading(false);
+      setSubmitError("No se pudo conectar con el servidor");
+      setSaving(false);
     }
   };
 
@@ -130,124 +72,168 @@ function PerfilUsuario() {
 
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error || "Error al eliminar la cuenta");
+        setSubmitError(data.error || "Error al eliminar la cuenta");
         return;
       }
       alert("Cuenta eliminada correctamente");
-      logout(); 
+      logout();
     } catch (err) {
-      setError("No se pudo conectar con el servidor");
+      setSubmitError("No se pudo conectar con el servidor");
     }
   };
-
-  if (loading && !perfil.email) {
-    return <div className="perfil-tarjeta">Cargando perfil...</div>;
-  }
 
   return (
     <div className="perfil-container">
       <div className="perfil-tarjeta">
-      <h2>Mi Perfil</h2>
-      {error && <p className="errorLogin active">* {error}</p>}
+        <h2>Mi Perfil</h2>
+        {submitError && <p className="errorLogin active">* {submitError}</p>}
 
-      <div className="perfil-form">
-        <label>Nombre y Apellido:</label>
-        <input
-          type="text"
-          name="nombre"
-          value={perfil.nombre}
-          onChange={handleChange}
-          disabled={!editable}
-        />
+        <div className="perfil-form">
+          <label>Nombre y Apellido:</label>
+          <input
+            type="text"
+            name="nombre"
+            value={perfil.nombre}
+            onChange={handleChange}
+            disabled={!editable}
+          />
 
-        <label>DNI:</label>
-        <input
-          type="text" 
-          name="dni"
-          value={perfil.dni}
-          onChange={handleChange}
-          disabled={!editable}
-        />
+          <label>DNI:</label>
+          <input
+            type="text"
+            name="dni"
+            value={perfil.dni}
+            onChange={handleChange}
+            disabled={!editable}
+          />
 
-        <label>Email:</label>
-        <input 
-          type="email" 
-          name="email" 
-          value={perfil.email} 
-          disabled 
-        />
+          <label>Email:</label>
+          <input
+            type="email"
+            name="email"
+            value={perfil.email}
+            disabled
+          />
 
-        <label>Teléfono:</label>
-        <input
-          type="tel" 
-          name="telefono"
-          value={perfil.telefono}
-          onChange={handleChange}
-          disabled={!editable}
-        />
+          <label>Teléfono:</label>
+          <input
+            type="tel"
+            name="telefono"
+            value={perfil.telefono}
+            onChange={handleChange}
+            disabled={!editable}
+          />
 
-        <label>Calle y Número:</label>
-        <input
-          type="text"
-          name="direccionCalle"
-          value={perfil.direccionCalle}
-          onChange={handleChange}
-          disabled={!editable}
-        />
+          <label>Calle y Número:</label>
+          <input
+            type="text"
+            name="direccionCalle"
+            value={perfil.direccionCalle}
+            onChange={handleChange}
+            disabled={!editable}
+          />
 
-        <label>Localidad:</label>
-        <input
-          type="text"
-          name="direccionLocalidad"
-          value={perfil.direccionLocalidad}
-          onChange={handleChange}
-          disabled={!editable}
-        />
+          <label>Localidad:</label>
+          <input
+            type="text"
+            name="direccionLocalidad"
+            value={perfil.direccionLocalidad}
+            onChange={handleChange}
+            disabled={!editable}
+          />
 
-        <label>Provincia:</label>
-        <input
-          type="text"
-          name="direccionProvincia"
-          value={perfil.direccionProvincia}
-          onChange={handleChange}
-          disabled={!editable}
-        />
+          <label>Provincia:</label>
+          <input
+            type="text"
+            name="direccionProvincia"
+            value={perfil.direccionProvincia}
+            onChange={handleChange}
+            disabled={!editable}
+          />
 
-        <label>País:</label>
-        <input
-          type="text"
-          name="direccionPais"
-          value={perfil.direccionPais}
-          onChange={handleChange}
-          disabled={!editable}
-        />
+          <label>País:</label>
+          <input
+            type="text"
+            name="direccionPais"
+            value={perfil.direccionPais}
+            onChange={handleChange}
+            disabled={!editable}
+          />
 
-        <div className="perfil-buttons">
-          {editable ? (
-            <>
-              <button onClick={handleActualizar} disabled={loading}>
-                {loading ? "Actualizando..." : "Guardar cambios"}
+          <div className="perfil-buttons">
+            {editable ? (
+              <>
+                <button onClick={handleActualizar} disabled={saving}>
+                  {saving ? "Actualizando..." : "Guardar cambios"}
+                </button>
+                <button
+                  onClick={() => setEditable(false)}
+                  className="cancel-btn"
+                  disabled={saving}
+                >
+                  Cancelar
+                </button>
+              </>
+            ) : (
+              <button onClick={() => setEditable(true)}>
+                Actualizar datos
               </button>
-              <button 
-                onClick={() => setEditable(false)} 
-                className="cancel-btn"
-                disabled={loading}
-              >
-                Cancelar
-              </button>
-            </>
-          ) : (
-            <button onClick={() => setEditable(true)}>
-              Actualizar datos
+            )}
+            <button onClick={handleEliminarCuenta} className="delete-btn">
+              Eliminar cuenta
             </button>
-          )}
-          <button onClick={handleEliminarCuenta} className="delete-btn">
-            Eliminar cuenta
-          </button>
+          </div>
         </div>
       </div>
     </div>
-    </div>
+  );
+}
+
+function PerfilUsuario() {
+  const { usuario, logout } = useContext(AuthContext);
+  const userKey = usuario?.id || usuario?._id || usuario?.email || null;
+
+  const { data: usuarioData, loading: fetchLoading, error: fetchError } = useFetch(
+    `${API_BASE_URL}/usuario`,
+    {
+      auth: true,
+      enabled: Boolean(userKey),
+      transform: (d) => d.usuario,
+    }
+  );
+
+  if (fetchLoading) {
+    return <div className="perfil-tarjeta">Cargando perfil...</div>;
+  }
+
+  if (!userKey || fetchError || !usuarioData) {
+    return (
+      <div className="perfil-container">
+        <div className="perfil-tarjeta">
+          <h2>Mi Perfil</h2>
+          <p className="errorLogin active">
+            * {fetchError || (!userKey ? "No autorizado" : "No se pudieron cargar los datos del usuario")}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <PerfilForm
+      key={usuarioData._id || usuarioData.email}
+      initialPerfil={{
+        nombre: usuarioData.nombreCompleto || "",
+        email: usuarioData.email || usuario?.email || "",
+        dni: usuarioData.dni || "",
+        telefono: usuarioData.telefono || "",
+        direccionCalle: usuarioData.direccionCalle || "",
+        direccionLocalidad: usuarioData.direccionLocalidad || "",
+        direccionProvincia: usuarioData.direccionProvincia || "",
+        direccionPais: usuarioData.direccionPais || "",
+      }}
+      logout={logout}
+    />
   );
 }
 

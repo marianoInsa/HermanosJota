@@ -1,27 +1,13 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import "../styles/HeaderFooter.css";
 import { API_BASE_URL } from "../config/api";
 
-function ModalLogin({ show, onClose, onLogin, onShowRegister, onShowForgot }) {
-  const [email, setEmail] = useState("");
+function ModalLoginContent({ onClose, onLogin, onShowRegister, onShowForgot }) {
+  const [email, setEmail] = useState(() => localStorage.getItem("emailUsuario") || "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword1, setShowPassword1] = useState(false);
-
-  useEffect(() => {
-    const emailGuardado = localStorage.getItem("emailUsuario");
-
-    if (emailGuardado) setEmail(emailGuardado);
-  }, [show]);
-
-  useEffect(() => {
-    if (!show) {
-      setEmail("");
-      setPassword("");
-      setError("");
-    }
-  }, [show]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -62,10 +48,8 @@ function ModalLogin({ show, onClose, onLogin, onShowRegister, onShowForgot }) {
     }
   };
 
-  if (!show) return null;
-
   return (
-    <div className="modal" style={{ display: show ? "flex" : "none" }}>
+    <div className="modal" style={{ display: "flex" }}>
       <div className="modal-content">
         <span className="close" onClick={onClose}>
           &times;
@@ -132,6 +116,11 @@ function ModalLogin({ show, onClose, onLogin, onShowRegister, onShowForgot }) {
       </div>
     </div>
   );
+}
+
+function ModalLogin({ show, ...props }) {
+  if (!show) return null;
+  return <ModalLoginContent {...props} />;
 }
 
 export default ModalLogin;

@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useCallback } from "react";
 import '../styles/HeaderFooter.css';
 import { validarEmail } from "../utils/validarEmail";
 import ReCaptchaCheckbox from "./ReCaptchaCheckbox";
 import { API_BASE_URL } from '../config/api';
 
 
-function ModalForgotPassword({ show, onClose, onLogin, onShowLogin}) {
+function ModalForgotPasswordContent({ onClose, onLogin, onShowLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
@@ -19,27 +19,14 @@ function ModalForgotPassword({ show, onClose, onLogin, onShowLogin}) {
   const [errors, setErrors] = useState({ captcha: "" });
   
 
-  const handleCaptchaVerify = (token) => {
+  const handleCaptchaVerify = useCallback((token) => {
     console.log("ReCAPTCHA verificado, token:", token);
     setCaptchaToken(token);
     setErrors((prev) => ({
       ...prev,
       captcha: "",
     }));
-  };
-
-  useEffect(() => {
-    if (show) {
-      setEmail("");
-      setPassword("");
-      setPassword2("");
-      setError("");
-      setCaptchaToken(null);
-      setShowCaptcha(false);
-    }
-  }, [show]);
-
-  if (!show) return null;
+  }, []);
 
   const handleSubmit = async e => {
     e.preventDefault();
@@ -108,7 +95,7 @@ function ModalForgotPassword({ show, onClose, onLogin, onShowLogin}) {
   };
 
   return (
-    <div className="modal" style={{ display: show ? 'flex' : 'none' }}>
+    <div className="modal" style={{ display: 'flex' }}>
       <div className="modal-content">
         <div className="botones-cerrar-volver">
           <span
@@ -195,6 +182,11 @@ function ModalForgotPassword({ show, onClose, onLogin, onShowLogin}) {
       </div>
     </div>
   );
+}
+
+function ModalForgotPassword({ show, ...props }) {
+  if (!show) return null;
+  return <ModalForgotPasswordContent {...props} />;
 }
 
 export default ModalForgotPassword;

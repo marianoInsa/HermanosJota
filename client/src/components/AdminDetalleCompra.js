@@ -1,35 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useParams } from "react-router-dom";
 import { API_BASE_URL } from "../config/api";
+import { useFetch } from "../hooks/useFetch";
 import "../styles/AdminDetalleCompra.css";
 
 const AdminDetalleCompra = () => {
-  const [compra, setCompra] = useState(null);
-  const [loading, setLoading] = useState(true);
   const { id } = useParams();
-  const token = localStorage.getItem("token");
-
-  useEffect(() => {
-    const fetchCompra = async () => {
-      try {
-        const res = await fetch(`${API_BASE_URL}/compras/admin/compras/${id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        
-        if (!res.ok) throw new Error("Error cargando compra");
-        
-        const data = await res.json();
-        setCompra(data.compra);
-      } catch (err) {
-        console.error("Error:", err);
-        alert("Error al cargar el detalle de la compra");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCompra();
-  }, [id, token]);
+  const { data: compra, loading } = useFetch(
+    `${API_BASE_URL}/compras/admin/compras/${id}`,
+    { auth: true, enabled: Boolean(id), transform: (d) => d.compra }
+  );
 
   if (loading) return <div>Cargando...</div>;
   if (!compra) return <div>Compra no encontrada</div>;

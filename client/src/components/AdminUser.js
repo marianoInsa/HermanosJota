@@ -1,13 +1,12 @@
-import React, { useState, useEffect, useContext, useCallback } from "react";
+import React, { useContext } from "react";
 // import { useNavigate } from "react-router-dom";
 import "../styles/AdminUser.css";
 import { AuthContext } from "../context/AuthContext";
 
 import { API_BASE_URL } from "../config/api";
-const AdminUser = () => {
-  const [loading, setLoading] = useState(false);
-  const [users, setUsers] = useState([]);
+import { useFetch } from "../hooks/useFetch";
 
+const AdminUser = () => {
   // info del admin logueado
   const { usuario } = useContext(AuthContext);
   const token = localStorage.getItem("token");
@@ -15,30 +14,15 @@ const AdminUser = () => {
   const emailAdmin = usuario?.email;
   const rolAdmin = usuario?.rol;
 
-  const fetchUsers = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/users`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error("Error cargando usuarios");
-      const data = await res.json();
-      setUsers(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error(err);
-      alert("Error al cargar usuarios");
-    } finally {
-      setLoading(false);
+  const { data: users, loading, refetch } = useFetch(
+    `${API_BASE_URL}/users`,
+    {
+      auth: true,
+      enabled: Boolean(usuario),
+      initialData: [],
+      transform: (d) => (Array.isArray(d) ? d : []),
     }
-  }, [token]);
-
-  useEffect(() => {
-    if (!usuario || !token) {
-      alert("Debes iniciar sesión");
-      return;
-    }
-    fetchUsers();
-  }, [usuario, token, fetchUsers]);
+  );
 
   const handleDelete = async (userId) => {
     if (rolAdmin !== "administrador") {
@@ -57,7 +41,7 @@ const AdminUser = () => {
         },
       });
       if (!res.ok) throw new Error("Error eliminando usuario");
-      await fetchUsers();
+      await refetch();
     } catch (err) {
       console.error(err);
       alert("No se pudo eliminar el usuario");
@@ -99,7 +83,7 @@ const AdminUser = () => {
         body: JSON.stringify({ rol: nuevoRol }),
       });
       if (!res.ok) throw new Error("Error actualizando rol");
-      await fetchUsers();
+      await refetch();
     } catch (err) {
       console.error(err);
       alert("No se pudo cambiar el rol");

@@ -1,48 +1,30 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useContext } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import '../styles/productDetail.css';
-import { API_BASE_URL } from '../config/api';
-import { useCarrito } from '../context/CarritoContext'; // ✅ Ruta corregida
-import { AuthContext } from '../context/AuthContext'; // ✅ Importar AuthContext
+import { API_BASE_URL, normalizeProductImages } from '../config/api';
+import { useCarrito } from '../context/CarritoContext';
+import { AuthContext } from '../context/AuthContext';
+import { useFetch } from "../hooks/useFetch";
 
 export default function ProductDetail({ showToast }) {
   const { id } = useParams();
+  return <ProductDetailContent key={id} id={id} showToast={showToast} />;
+}
+
+function ProductDetailContent({ id, showToast }) {
   const navigate = useNavigate();
-  const { agregarProducto } = useCarrito(); 
-  const { esAdmin } = useContext(AuthContext); // ✅ Obtener esAdmin del contexto
-  
-  const [producto, setProducto] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { agregarProducto } = useCarrito();
+  const { esAdmin } = useContext(AuthContext);
+
   const [currentImage, setCurrentImage] = useState(0);
-  const [images, setImages] = useState([]);
   const [backgroundPos, setBackgroundPos] = useState("0% 0%");
 
-  useEffect(() => {
-    console.log("ID desde URL:", id);
-    setLoading(true);
-    fetch(`${API_BASE_URL}/productos/${id}`)
-      .then(res => {
-        if (!res.ok) throw new Error("Producto no encontrado");
-        return res.json();
-      })
-      .then(data => {
-        // Mapear URLs de imágenes si es necesario
-        const productoConUrls = {
-          ...data,
-          imagen: `${API_BASE_URL.replace('/api', '')}${data.imagen}`,
-          imagenHover: data.imagenHover ? `${API_BASE_URL.replace('/api', '')}${data.imagenHover}` : null
-        };
-        
-        setProducto(productoConUrls);
-        setImages([
-          productoConUrls.imagen, 
-          productoConUrls.imagenHover || null
-        ].filter(Boolean));
-      })
-      .catch(err => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [id]);
+  const { data: producto, loading, error } = useFetch(`${API_BASE_URL}/productos/${id}`, {
+    enabled: Boolean(id),
+    transform: (d) => normalizeProductImages(d, false),
+  });
+
+  const images = producto ? [producto.imagen, producto.imagenHover].filter(Boolean) : [];
 
   const handleMouseMove = (e) => {
     const { left, top, width, height } = e.target.getBoundingClientRect();

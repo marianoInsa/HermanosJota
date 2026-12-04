@@ -108,6 +108,7 @@ function AdminPage({ showToast }) {
         ) : section === "add-category" && (esAdmin || esEditor) ? (
           <section className="admin-section">
             <AdminCategoriaForm
+              key="add-category"
               inPanel={true}
               showToast={showToast}
               onBackClick={() => setSection("manage-categories")}
@@ -116,6 +117,7 @@ function AdminPage({ showToast }) {
         ) : section === "edit-category" && (esAdmin || esEditor) ? (
           <section className="admin-section">
             <AdminCategoriaForm
+              key={selectedCategoriaId || "edit-category"}
               inPanel={true}
               showToast={showToast}
               editMode={true}

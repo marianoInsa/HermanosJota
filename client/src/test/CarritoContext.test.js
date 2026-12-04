@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, act, waitFor } from '@testing-library/react';
 import { CarritoProvider, useCarrito } from '../context/CarritoContext';
+import { cargarCarrito } from '../components/CarritoStorage';
 
 jest.mock('../components/CarritoStorage', () => ({
   cargarCarrito: jest.fn().mockResolvedValue([]),
@@ -14,6 +15,7 @@ function TestConsumer() {
     costoEnvio,
     total,
     faltaParaEnvioGratis,
+    bounce,
     agregarProducto,
     sumarCantidad,
     restarCantidad,
@@ -29,6 +31,7 @@ function TestConsumer() {
       <span data-testid="envio">{costoEnvio}</span>
       <span data-testid="total">{total}</span>
       <span data-testid="falta">{faltaParaEnvioGratis}</span>
+      <span data-testid="bounce">{String(bounce)}</span>
       <button onClick={() => agregarProducto({ id: 'p1', titulo: 'Silla', Precio: 40000 })}>
         add-40k
       </button>
@@ -135,5 +138,35 @@ describe('CarritoContext & @regression shipping rules', () => {
     expect(screen.getByTestId('envio')).toHaveTextContent('0');
     expect(screen.getByTestId('total')).toHaveTextContent('100000');
     expect(screen.getByTestId('falta')).toHaveTextContent('0');
+  });
+
+  test('bounce stays false after initial load, turns true on add, and resets after 300ms', async () => {
+    jest.useFakeTimers();
+    try {
+      cargarCarrito.mockResolvedValueOnce([
+        { id: 'p0', titulo: 'Banco', Precio: 10000, cantidad: 1 },
+      ]);
+
+      render(
+        <CarritoProvider>
+          <TestConsumer />
+        </CarritoProvider>
+      );
+
+      await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'));
+      expect(screen.getByTestId('bounce')).toHaveTextContent('false');
+
+      await act(async () => {
+        screen.getByText('add-40k').click();
+      });
+      expect(screen.getByTestId('bounce')).toHaveTextContent('true');
+
+      act(() => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(screen.getByTestId('bounce')).toHaveTextContent('false');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

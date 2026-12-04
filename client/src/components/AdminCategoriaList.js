@@ -1,35 +1,10 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React from "react";
 import "../styles/AdminList.css";
 import { API_BASE_URL } from '../config/api';
+import { useFetch } from "../hooks/useFetch";
 
 const AdminCategoriasList = ({ showToast, onAddCategoryClick, onEditCategory }) => {
-  const [categorias, setCategorias] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchCategorias = useCallback(async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/categories`);
-      if (response.ok) {
-        const data = await response.json();
-        setCategorias(data);
-      } else {
-        throw new Error('Error al cargar categorías');
-      }
-    } catch (error) {
-      console.error("Error:", error);
-      if (showToast) {
-        showToast("Error al cargar las categorías", "error");
-      } else {
-        alert("Error al cargar las categorías");
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
-
-  useEffect(() => {
-    fetchCategorias();
-  }, [fetchCategorias]);
+  const { data: categorias, loading, refetch } = useFetch(`${API_BASE_URL}/categories`, { initialData: [] });
 
   const handleDelete = async (id) => {
     if (window.confirm("¿Estás seguro de que quieres eliminar esta categoría?")) {
@@ -45,7 +20,7 @@ const AdminCategoriasList = ({ showToast, onAddCategoryClick, onEditCategory }) 
           if (showToast) {
             showToast("Categoría eliminada correctamente");
           }
-          fetchCategorias(); // Recargar la lista
+          refetch(); // Recargar la lista
         } else {
           const errorData = await response.json();
           throw new Error(errorData.error || "Error al eliminar la categoría");

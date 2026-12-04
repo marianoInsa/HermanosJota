@@ -1,58 +1,24 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../config/api";
 import "../styles/DetalleCompraUsuario.css";
+import { useFetch } from "../hooks/useFetch";
 
 const DetalleCompraUsuario = () => {
-  const [compra, setCompra] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const { id } = useParams();
   const navigate = useNavigate();
-  const token = localStorage.getItem("token");
 
-  useEffect(() => {
-    const fetchCompra = async () => {
-      try {
-        console.log("🔄 Cargando compra con ID:", id);
-        
-        const res = await fetch(`${API_BASE_URL}/compras/mis-compras/${id}`, {
-          headers: { 
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}` 
-          },
-        });
-        
-        console.log("📡 Respuesta:", res.status);
-        
-        if (!res.ok) {
-          const errorData = await res.json();
-          throw new Error(errorData.error || `Error ${res.status}`);
-        }
-        
-        const data = await res.json();
-        console.log("✅ Datos recibidos:", data);
-        
-        if (data.success && data.compra) {
-          setCompra(data.compra);
-        } else {
-          throw new Error(data.error || "Error al cargar la compra");
-        }
-      } catch (err) {
-        console.error("❌ Error:", err);
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (id && token) {
-      fetchCompra();
-    } else {
-      setError("ID de compra o token no válido");
-      setLoading(false);
+  const { data: compra, loading, error } = useFetch(
+    `${API_BASE_URL}/compras/mis-compras/${id}`,
+    {
+      auth: true,
+      enabled: Boolean(id),
+      transform: (d) => {
+        if (d.success && d.compra) return d.compra;
+        throw new Error(d.error || "Error al cargar la compra");
+      },
     }
-  }, [id, token]);
+  );
 
   const handleVolver = () => {
     navigate("/mis-compras");
@@ -79,12 +45,12 @@ const DetalleCompraUsuario = () => {
     );
   }
 
-  if (error) {
+  if (!id || error) {
     return (
       <div className="detalle-compra-usuario">
         <div className="error-message">
           <h2>Error</h2>
-          <p>{error}</p>
+          <p>{error || "ID de compra no válido"}</p>
           <button onClick={handleVolver} className="btn-volver">
             Volver a Mis Compras
           </button>

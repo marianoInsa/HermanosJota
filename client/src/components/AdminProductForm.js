@@ -1,46 +1,47 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "../styles/AdminForm.css";
 import { API_BASE_URL } from '../config/api';
+import { useFetch } from "../hooks/useFetch";
 
-const AdminProductForm = ({ editMode = false, inPanel = false, showToast }) => {
+const DEFAULT_PRODUCTO = {
+  id: "",
+  titulo: "",
+  descripcion: "",
+  Precio: "",
+  categoria: "",
+  medidas: "",
+  materiales: "",
+  acabado: "",
+  peso: "",
+  capacidad: "",
+  tapizado: "",
+  confort: "",
+  almacenamiento: "",
+  cables: "",
+  extension: "",
+  carga_max: "",
+  caracteristicas: "",
+  regulacion: "",
+  certificacion: "",
+  apilables: "",
+  incluye: "",
+  rotacion: "",
+  garantia: "",
+  estructura: "",
+  sostenibilidad: "",
+  colchon: "",
+  masVendidos: false,
+  stock: 0,
+  imagen: "",
+  imagenHover: "",
+};
+
+const AdminProductFormInner = ({ initialProducto, categorias, editMode = false, inPanel = false, showToast, id }) => {
   const navigate = useNavigate();
-  const { id } = useParams();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
-  const [categorias, setCategorias] = useState([]);
-  const [producto, setProducto] = useState({
-    id: "",
-    titulo: "",
-    descripcion: "",
-    Precio: "",
-    categoria: "",
-    medidas: "",
-    materiales: "",
-    acabado: "",
-    peso: "",
-    capacidad: "",
-    tapizado: "",
-    confort: "",
-    almacenamiento: "",
-    cables: "",
-    extension: "",
-    carga_max: "",
-    caracteristicas: "",
-    regulacion: "",
-    certificacion: "",
-    apilables: "",
-    incluye: "",
-    rotacion: "",
-    garantia: "",
-    estructura: "",
-    sostenibilidad: "",
-    colchon: "",
-    masVendidos: false,
-    stock: 0, 
-    imagen: "",
-    imagenHover: "",
-  });
+  const [producto, setProducto] = useState(initialProducto);
 
   // Validaciones en tiempo real
   const validateField = (name, value) => {
@@ -113,28 +114,6 @@ const AdminProductForm = ({ editMode = false, inPanel = false, showToast }) => {
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
-
-  // Cargar producto si está en modo edición
-  useEffect(() => {
-    if (editMode && id) {
-      const fetchProducto = async () => {
-        try {
-          const response = await fetch(`${API_BASE_URL}/productos/${id}`);
-          if (!response.ok) throw new Error("Error cargando producto");
-          const data = await response.json();
-          setProducto(data);
-        } catch (error) {
-          console.error("Error:", error);
-          if (showToast) {
-            showToast("Error al cargar el producto", "error");
-          } else {
-            alert("Error al cargar el producto");
-          }
-        }
-      };
-      fetchProducto();
-    }
-  }, [editMode, id, showToast]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -221,21 +200,6 @@ const AdminProductForm = ({ editMode = false, inPanel = false, showToast }) => {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-  const fetchCategorias = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/categories`);
-      if (response.ok) {
-        const data = await response.json();
-        setCategorias(data);
-      }
-    } catch (error) {
-      console.error("Error cargando categorías:", error);
-    }
-  };
-  fetchCategorias();
-}, []);
 
   return (
     <div className={`admin-form-container ${inPanel ? 'in-panel' : 'standalone'}`}>
@@ -645,6 +609,45 @@ const AdminProductForm = ({ editMode = false, inPanel = false, showToast }) => {
         </div>
       </form>
     </div>
+  );
+};
+
+const AdminProductForm = ({ editMode = false, inPanel = false, showToast }) => {
+  const { id } = useParams();
+  const { data: categorias } = useFetch(`${API_BASE_URL}/categories`, { initialData: [] });
+  const { data: productoData, loading: loadingProducto, error: fetchError } = useFetch(
+    `${API_BASE_URL}/productos/${id}`,
+    { enabled: Boolean(editMode && id) }
+  );
+
+  if (editMode) {
+    if (loadingProducto) return <div className="loading">Cargando producto...</div>;
+    if (fetchError) return <div className="error-message">Error al cargar el producto: {fetchError}</div>;
+    if (!productoData) return null;
+
+    return (
+      <AdminProductFormInner
+        key={id}
+        initialProducto={{ ...DEFAULT_PRODUCTO, ...productoData }}
+        categorias={categorias}
+        editMode={editMode}
+        inPanel={inPanel}
+        showToast={showToast}
+        id={id}
+      />
+    );
+  }
+
+  return (
+    <AdminProductFormInner
+      key="new"
+      initialProducto={DEFAULT_PRODUCTO}
+      categorias={categorias}
+      editMode={editMode}
+      inPanel={inPanel}
+      showToast={showToast}
+      id={id}
+    />
   );
 };
 

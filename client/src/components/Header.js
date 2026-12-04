@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef, useContext } from "react";
+import React, { useState, useRef, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { useTheme } from "../context/ThemeContext";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 
 import ModalLogin from "./ModalLogin";
 import ModalRegister from "./ModalRegister";
@@ -15,7 +16,7 @@ import menu from "../images/iconoMenu.png";
 function Header() { 
   const [showLogin, setShowLogin] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const isMobile = useMediaQuery("(max-width: 767px)");
   const [showRegister, setShowRegister] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
@@ -26,15 +27,6 @@ function Header() {
 
   const userMenuRef = useRef(null);
   const navigate = useNavigate();
-
-  // Detectar cambios de tamaño de pantalla
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  
 
   return (
     <header className="header-sticky">
@@ -126,28 +118,34 @@ function Header() {
         </div>
 
         {/* Modales */}
-        <ModalLogin
-          show={showLogin}
-          onClose={() => setShowLogin(false)}
-          onLogin={(token) => {
-            login(token);
-            setShowLogin(false);
-          }}
-          onShowRegister={() => setShowRegister(true)}
-          onShowForgot={() => setShowForgot(true)}
-        />
-        <ModalRegister
-          show={showRegister}
-          onClose={() => setShowRegister(false)}
-          onLogin={(userData) => {
-            setShowRegister(false);
-          }}
-          onShowLogin={() => setShowLogin(true)}
-        />
-        <ModalForgotPassword
-          show={showForgot}
-          onClose={() => setShowForgot(false)}
-        />
+        {showLogin && (
+          <ModalLogin
+            show={showLogin}
+            onClose={() => setShowLogin(false)}
+            onLogin={(token) => {
+              login(token);
+              setShowLogin(false);
+            }}
+            onShowRegister={() => setShowRegister(true)}
+            onShowForgot={() => setShowForgot(true)}
+          />
+        )}
+        {showRegister && (
+          <ModalRegister
+            show={showRegister}
+            onClose={() => setShowRegister(false)}
+            onLogin={(userData) => {
+              setShowRegister(false);
+            }}
+            onShowLogin={() => setShowLogin(true)}
+          />
+        )}
+        {showForgot && (
+          <ModalForgotPassword
+            show={showForgot}
+            onClose={() => setShowForgot(false)}
+          />
+        )}
 
         
         <div className="header-carrito-container" onClick={toggleCarrito}>

@@ -1,55 +1,23 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import "../styles/MisComprasUsuario.css";
 import { API_BASE_URL } from "../config/api";
 import { useNavigate } from "react-router-dom";
 import ModalCancelarPedido from "../components/ModalCancelarPedido";
+import { useFetch } from "../hooks/useFetch";
 
 function MisComprasUsuario() {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
   const navigate = useNavigate();
   const [modalAbierto, setModalAbierto] = useState(false);
   const [compraSeleccionada, setCompraSeleccionada] = useState(null);
-  const [compras, setCompras] = useState([]);
 
-  useEffect(() => {
-    const fetchCompras = async () => {
-      try {
-        setLoading(true);
-        const token = localStorage.getItem("token");
-
-        if (!token) {
-          setError("No autorizado");
-          setLoading(false);
-          return;
-        }
-
-        const res = await fetch(`${API_BASE_URL}/compras/mis-compras`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          setError(data.error || "Error al obtener las compras");
-          setLoading(false);
-          return;
-        }
-
-        console.log("Compras recibidas:", data.compras);
-        setCompras(data.compras || []);
-        setLoading(false);
-      } catch (err) {
-        console.error(err);
-        setError("No se pudieron cargar las compras");
-        setLoading(false);
-      }
-    };
-
-    fetchCompras();
-  }, []);
+  const { data: compras, setData: setCompras, loading, error } = useFetch(
+    `${API_BASE_URL}/compras/mis-compras`,
+    {
+      auth: true,
+      initialData: [],
+      transform: (d) => d.compras || [],
+    }
+  );
 
   // Función para formatear los productos
   const getProductosParaMostrar = (compra) => {

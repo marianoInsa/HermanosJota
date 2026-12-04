@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, { useMemo } from 'react';
 import '../styles/Home.css';
 //Carrusel inicial con slides:
 import CarruselHome from '../components/Carousel'
@@ -12,57 +12,32 @@ import cera from '../images/Home/cera-abejas.jpeg'
 import tintes from '../images/Home/tintes-vegetales.jpg'
 //principios
 import CarruselPrincipios from '../components/ListNavegable'
-import { API_BASE_URL } from '../config/api';
+import { API_BASE_URL, normalizeProducts } from '../config/api';
 import ProductList from '../components/ProductList';
-import { useCarrito } from '../context/CarritoContext'; // 
+import { useCarrito } from '../context/CarritoContext';
+import { useFetch } from '../hooks/useFetch';
+
+function obtenerAleatorios(array, n) {
+  const copia = [...array];
+  const resultado = [];
+  for (let i = 0; i < n; i++) {
+    if (copia.length === 0) break;
+    const indice = Math.floor(Math.random() * copia.length);
+    resultado.push(copia[indice]);
+    copia.splice(indice, 1);
+  }
+  return resultado;
+}
 
 function Home() {
-  const [productos, setProductos] = useState([]);
-  
-
   const { agregarProducto } = useCarrito();
-  
-  console.log("Render Home");
+  const { data: productos } = useFetch(`${API_BASE_URL}/productos`, {
+    initialData: [],
+    transform: normalizeProducts,
+  });
 
-  useEffect(() => {
-    //sirve para hacer peticiones HTTP. En este caso al backend para pedir la lista d productos
-    fetch(`${API_BASE_URL}/productos`) 
-    //Cuando fetch obtiene respuesta, pasa un objeto Response a este .then.
-    //Ese objeto tiene info como el estado (200, 404, 500, etc.), cabeceras y métodos como .json()
-    .then(res => {
-      if (!res.ok) throw new Error("Error al cargar los productos");
-      return res.json();
-    })
-    //Este .then recibe el data (el listado de productos) ya convertido en JSON
-    .then(data => {
-      const productosConUrl = data.map((p) => ({
-        ...p,
-        imagen: `${API_BASE_URL.replace('/api', '')}${p.imagen}`,
-        imagenHover: p.imagenHover ? 
-          `${API_BASE_URL.replace('/api', '')}${p.imagenHover}` : 
-          `${API_BASE_URL.replace('/api', '')}${p.imagen}`
-      }));
-      //guardamos los productos con las nuevas url
-      setProductos(productosConUrl);
-    })
-    //Si en cualquier parte del proceso hubo un error, entra acá
-    .catch(err => {
-      console.error(err);
-    });
-  }, []);
-  console.log("Productos en render:", productos);
-
-  function obtenerAleatorios(array, n) {
-    const copia = [...array];
-    const resultado = [];
-    for (let i = 0; i < n; i++) {
-      if (copia.length === 0) break; 
-      const indice = Math.floor(Math.random() * copia.length);
-      resultado.push(copia[indice]);
-      copia.splice(indice, 1); 
-    }
-    return resultado;
-  }
+  const bestSellers = useMemo(() => productos.filter((p) => p.masVendidos), [productos]);
+  const productosAleatorios = useMemo(() => obtenerAleatorios(productos, 3), [productos]);
 
   
   const handleAddToCart = (producto) => {
@@ -76,7 +51,7 @@ function Home() {
         {/* Best Sellers */}
         <section className="secc-vendidos">
           <ProductList
-            productos={productos.filter(p => p.masVendidos)}
+            productos={bestSellers}
             titulo="Best Sellers"
             mostrarMax={3}
             onAddToCart={handleAddToCart} 
@@ -153,7 +128,7 @@ function Home() {
             <span className="icono-flecha">&#10095;</span>
           </a>
           <ProductList
-            productos={obtenerAleatorios(productos, 3)}
+            productos={productosAleatorios}
             mostrarMax={3}
             onAddToCart={handleAddToCart} 
           />

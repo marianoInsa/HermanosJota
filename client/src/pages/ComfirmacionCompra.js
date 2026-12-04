@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import "../styles/ComfirmacionCompra.css";
 
@@ -6,13 +6,6 @@ const ConfirmacionCompra = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { compra, datosEnvio } = location.state || {};
-
-  // Efecto para debug
-  useEffect(() => {
-    console.log("📍 ConfirmacionCompra montada");
-    console.log("📦 Datos recibidos:", { compra, datosEnvio });
-    console.log("📍 Location state:", location.state);
-  }, [compra, datosEnvio, location.state]);
 
   // Si no hay datos, mostrar página de error mejorada
   if (!compra) {
