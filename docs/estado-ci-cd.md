@@ -1,7 +1,7 @@
 # Estado CI/CD — Hermanos Jota
 
 **Última actualización:** 2026-12-03
-**Fase actual:** Fase 4 (en progreso — GHCR, Azure Container Apps Bicep y OIDC)
+**Fase actual:** Fase 4 (cierre pendiente de 1 cambio en Bicep) + Fase 5 (plan aprobado listo para ejecutar)
 **Repo:** `marianoInsa/HermanosJota` (rama `main`)
 
 ## Entorno Verificado
@@ -19,7 +19,7 @@
 | Fase 2 | Testing (unitario, integración, regresión, E2E) | Completada |
 | Fase 3 | Semgrep SAST y workflow GitHub Actions | Completada |
 | Fase 4 | GHCR e infraestructura base en Azure | En progreso |
-| Fase 5 | Despliegue continuo (CD), smoke test y operación | Pendiente |
+| Fase 5 | Despliegue continuo (CD), smoke test y operación | Aprobada (lista para ejecutar) |
 
 ## Decisiones Resueltas
 - `D-01`: Opción A — Corregir warnings ESLint en `client/src/` y mantener `CI=true`.
@@ -47,6 +47,11 @@
 - `D-23`: Opción A — Imágenes públicas en GHCR (`sha-<7>` y `latest`).
 - `D-24`: Opción A — ACA Secrets nativos (`mongo-uri`, `jwt-secret`, `recaptcha-secret`).
 - `D-25`: Región `brazilsouth`, `0.25 vCPU / 0.5 GiB`, backend `1/1` (D-02), client `0/2`.
+- `D-26`: Aprobada Opción A — Entorno único `Production` con CD automático en `push` a `main`.
+- `D-27`: Aprobada Opción A — Rollout por tag inmutable `sha-<7>` vía `az containerapp update` (ACA Express `Single` mode).
+- `D-28`: Aprobada Opción A — `seed.js` solo manual inicial, nunca en CD.
+- `D-29`: Aprobada Opción A — Rollback automático en workflow si falla Smoke Test post-deploy.
+- `D-30`: Aprobada Opción A — Dominio `*.azurecontainerapps.io` + Log Analytics (`hermanosjota-logs`).
 
 ## Registro de Progreso
 - `[2026-12-03]` Relevamiento inicial completo y archivo `docs/estado-ci-cd.md` creado. Iniciando Fase 0.
@@ -80,6 +85,20 @@
   - Infraestructura Bicep desplegada en `rg-hermanosjota-prod` (`brazilsouth`): ACA `hermanosjota-env`, `hermanosjota-backend` (`external: false`), `hermanosjota-client` (`https://hermanosjota-client.calmbeach-1570bf4d.brazilsouth.azurecontainerapps.io`), UAMI `hermanosjota-gha-oidc` (`3646dde2-4557-4229-8833-7a16e690c4b9`).
   - Secretos/variables de environment `Production` configurados y login OIDC verificado en GitHub Actions (`Verify Azure OIDC` en verde, run `47230735122`).
   - Bloqueo externo detectado en vivo: `hermanosjota-backend` no conecta a MongoDB Atlas (`IP whitelist`). Requiere habilitar `0.0.0.0/0` en MongoDB Atlas -> Network Access para completar smoke test HTTPS de Fase 4.
+- `[2026-12-03]` Usuario habilitó `0.0.0.0/0` en MongoDB Atlas: `hermanosjota-backend` pasó a `Healthy / Running` (1 réplica).
+- `[2026-12-03]` Diagnóstico de red en `hermanosjota-env` (ACA Express): `external: false` devuelve `404` desde `client` (`nslookup hermanosjota-backend` -> `NXDOMAIN`). Plan aprobado por el usuario para cerrar Fase 4 + ejecutar Fase 5 en próxima sesión.
 
-## Próximo Paso
-- Usuario: habilitar `0.0.0.0/0` en MongoDB Atlas Network Access y confirmar para re-verificar `GET https://hermanosjota-client.calmbeach-1570bf4d.brazilsouth.azurecontainerapps.io/health` (200) y cerrar Fase 4 antes de Fase 5.
+## Plan Aprobado para Retomar (Próxima Sesión)
+1. **Cierre Gate Fase 4 (`infra/main.bicep`):**
+   - Cambiar `ingress.external` de `hermanosjota-backend` a `true` y agregar env `CORS_ORIGINS=https://${prefix}-client.${managedEnv.properties.defaultDomain}`.
+   - Desplegar con `.\infra\deploy.ps1 -ResourceGroup "rg-hermanosjota-prod" -Location "brazilsouth" -ImageTag "sha-93f8611"`.
+   - Verificar `GET https://hermanosjota-client.calmbeach-1570bf4d.brazilsouth.azurecontainerapps.io/health` (`200`), `/`, `/productos`, `/env-config.js` y `/api/productos`.
+2. **Implementar Fase 5 (`.github/workflows/ci-cd.yml` y `docs/runbook-operacion.md`):**
+   - Agregar `workflow_dispatch` con input `image_tag` (omitir CI/GHCR cuando `image_tag != ''`).
+   - Exponer `outputs.image_tag` en `publish-ghcr`.
+   - Reemplazar `verify-azure-oidc` por `deploy-azure` (`environment: Production`, `azure/login@v2` OIDC): guardar `PREV_BACKEND_IMAGE` y `PREV_CLIENT_IMAGE`, ejecutar `az containerapp update`, correr Smoke Test HTTPS (`/health`, `/`, `/productos`, `/api/productos`), y en `if: failure()` restaurar imágenes previas + re-verificar `/health`.
+   - Crear `docs/runbook-operacion.md` (logs, rotación de secretos, `seed.js` manual, rollback).
+3. **Validar Gate Fase 5:**
+   - Abrir PR `feat/cd-phase-5`, pasar los 5 checks CI, fusionar a `main` y verificar run completo hasta Smoke Test verde.
+   - Simulacro de rollback: `gh workflow run "CI/CD Pipeline" --ref main -f image_tag=sha-93f8611` y luego volver al último `sha-<nuevo>`.
+   - Nota manual usuario: agregar `hermanosjota-client.calmbeach-1570bf4d.brazilsouth.azurecontainerapps.io` en consola de Google reCAPTCHA para probar contacto en vivo.

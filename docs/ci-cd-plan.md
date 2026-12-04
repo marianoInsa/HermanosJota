@@ -189,7 +189,7 @@ flowchart TD
   - Configurar autenticación **OIDC (Federated Identity Credentials)** entre GitHub Actions y Microsoft Entra ID para usar `azure/login@v2` sin almacenar credenciales JSON estáticas en GitHub Secrets.
 - **Decisiones a tomar:**
   - **D-20 — Servicio de cómputo en Azure:**
-    - *Opción A (Recomendada):* **Azure Container Apps (ACA)** — soporta múltiples contenedores en un mismo entorno con red interna privada, ingress HTTPS administrado, revisiones inmutables con rollback directo y cuenta con un *Free Grant* mensual generoso.
+    - *Opción A (Recomendada):* **Azure Container Apps (ACA)** — soporta múltiples contenedores en un mismo entorno con red interna privada, ingress HTTPS administrado, revisiones inmutables con rollback directo y cuenta con un *Free Grant* mensual generoso. *(Nota de implementación verificada: `hermanosjota-env` se aprovisionó como **ACA Express** con `activeRevisionsMode: 'Single'` y sin DNS interno para `external: false`; por ello `hermanosjota-backend` requiere `external: true` + `CORS_ORIGINS` restringido al cliente, manteniendo Nginx en `hermanosjota-client` como proxy público único).*
     - *Opción B:* **Azure App Service (Web App for Containers)** — PaaS tradicional, requiere plan pago (ej. B1) para contenedores Linux custom y mayor configuración para comunicar 2 contenedores de forma privada.
   - **D-21 — Base de datos en producción:**
     - *Opción A (Recomendada):* Mantener **MongoDB Atlas** (cluster productivo separado del de pruebas), evitando incompatibilidades de Mongoose con Cosmos DB y conservando costo `$0` en tier M0.
@@ -226,7 +226,7 @@ flowchart TD
     - *Opción A:* Entorno único `production` desplegado automáticamente al hacer merge a `main` (con o sin *Required Reviewer* en GitHub Environments).
     - *Opción B:* Dos entornos (`staging` automático en `main` + `production` con aprobación manual). *Trade-off:* duplica recursos en Azure y requiere BD separada para staging.
   - **D-27 — Estrategia de rollout en Azure:**
-    - *Opción A:* Actualización directa de la revisión activa por tag inmutable `sha-*` (simple y rápida para MVP).
+    - *Opción A:* Actualización directa de la revisión activa por tag inmutable `sha-*` (`az containerapp update`, compatible con `activeRevisionsMode: 'Single'` de ACA Express; rollback restaurando las imágenes previas `sha-*`).
     - *Opción B:* Despliegue *Blue/Green* aprovechando etiquetas de revisión de ACA para probar la nueva revisión antes de conmutar el 100% del tráfico.
   - **D-28 — Inicialización de datos (`seed.js`) en producción:**
     - *Opción A (Recomendada):* Ejecución única y manual controlada fuera del CD (nunca ejecutar `seed.js` automáticamente en cada despliegue productivo para evitar sobrescribir precios/stock reales).
@@ -273,8 +273,8 @@ flowchart TD
 | D-23 | Fase 4 | Visibilidad de paquetes en GHCR | Evaluar público (simple) vs privado (PAT rotado) | Resuelta (Opción A: Público) |
 | D-24 | Fase 4 | Gestión de secretos en Azure | ACA Secrets en MVP (Key Vault si escala) | Resuelta (Opción A) |
 | D-25 | Fase 4 | Región, sizing y política de réplicas | Región cercana a Atlas; `min=1, max=1` si hay estado en RAM | Resuelta (`brazilsouth`, `0.25 vCPU/0.5Gi`, backend `1/1`, client `0/2`) |
-| D-26 | Fase 5 | Estrategia de entornos | Definir `production` único vs `staging` + `production` | Pendiente |
-| D-27 | Fase 5 | Estrategia de rollout en Azure | Revisión directa por tag `sha-*` (o Blue/Green ACA) | Pendiente |
-| D-28 | Fase 5 | Ejecución de `seed.js` en producción | Solo inicial manual, nunca automático en CD | Pendiente |
-| D-29 | Fase 5 | Política de rollback post-deploy | Rollback automático en ACA si falla Smoke Test | Pendiente |
-| D-30 | Fase 5 | Dominio y observabilidad mínima | Dominio `*.azurecontainerapps.io` + logs básicos inicialmente | Pendiente |
+| D-26 | Fase 5 | Estrategia de entornos | Definir `production` único vs `staging` + `production` | Aprobada (Opción A) |
+| D-27 | Fase 5 | Estrategia de rollout en Azure | Revisión directa por tag `sha-*` (o Blue/Green ACA) | Aprobada (Opción A) |
+| D-28 | Fase 5 | Ejecución de `seed.js` en producción | Solo inicial manual, nunca automático en CD | Aprobada (Opción A) |
+| D-29 | Fase 5 | Política de rollback post-deploy | Rollback automático en ACA si falla Smoke Test | Aprobada (Opción A) |
+| D-30 | Fase 5 | Dominio y observabilidad mínima | Dominio `*.azurecontainerapps.io` + logs básicos inicialmente | Aprobada (Opción A) |
