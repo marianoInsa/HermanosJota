@@ -273,8 +273,8 @@ flowchart TD
 | D-23 | Fase 4 | Visibilidad de paquetes en GHCR | Evaluar público (simple) vs privado (PAT rotado) | Resuelta (Opción A: Público) |
 | D-24 | Fase 4 | Gestión de secretos en Azure | ACA Secrets en MVP (Key Vault si escala) | Resuelta (Opción A) |
 | D-25 | Fase 4 | Región, sizing y política de réplicas | Región cercana a Atlas; `min=1, max=1` si hay estado en RAM | Resuelta (`brazilsouth`, `0.25 vCPU/0.5Gi`, backend `1/1`, client `0/2`) |
-| D-26 | Fase 5 | Estrategia de entornos | Definir `production` único vs `staging` + `production` | Aprobada (Opción A) |
-| D-27 | Fase 5 | Estrategia de rollout en Azure | Revisión directa por tag `sha-*` (o Blue/Green ACA) | Aprobada (Opción A) |
-| D-28 | Fase 5 | Ejecución de `seed.js` en producción | Solo inicial manual, nunca automático en CD | Aprobada (Opción A) |
-| D-29 | Fase 5 | Política de rollback post-deploy | Rollback automático en ACA si falla Smoke Test | Aprobada (Opción A) |
-| D-30 | Fase 5 | Dominio y observabilidad mínima | Dominio `*.azurecontainerapps.io` + logs básicos inicialmente | Aprobada (Opción A) |
+| D-26 | Fase 5 | Estrategia de entornos | Definir `production` único vs `staging` + `production` | Resuelta (Opción A) |
+| D-27 | Fase 5 | Estrategia de rollout en Azure | Revisión directa por tag `sha-*` (o Blue/Green ACA) | Resuelta (Opción A) |
+| D-28 | Fase 5 | Ejecución de `seed.js` en producción | Solo inicial manual, nunca automático en CD | Resuelta (Opción A) |
+| D-29 | Fase 5 | Política de rollback post-deploy | Rollback automático en ACA si falla Smoke Test | Resuelta (Opción A) |
+| D-30 | Fase 5 | Dominio y observabilidad mínima | Dominio `*.azurecontainerapps.io` + logs básicos inicialmente | Resuelta (Opción A) |
