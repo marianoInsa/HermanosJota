@@ -5,10 +5,16 @@ on:
     branches: [main]
   push:
     branches: [main]
-  workflow_dispatch:
     paths-ignore:
       - "docs/**"
       - "**.md"
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Existing immutable GHCR tag (e.g. sha-8f667ff) for rollback/redeploy. Leave empty for full CI + build + deploy."
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -21,6 +27,7 @@ jobs:
   semgrep:
     name: Semgrep SAST
     runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.image_tag == '' }}
     permissions:
       contents: read
       security-events: write
@@ -65,6 +72,7 @@ jobs:
   client-ci:
     name: Client Lint, Build & Unit Tests
     runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.image_tag == '' }}
     defaults:
       run:
         working-directory: client
@@ -95,6 +103,7 @@ jobs:
   backend-unit:
     name: Backend Unit Tests
     runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.image_tag == '' }}
     defaults:
       run:
         working-directory: backend
@@ -118,6 +127,7 @@ jobs:
   backend-integration:
     name: Backend Integration & Regression
     runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.image_tag == '' }}
     services:
       mongo:
         image: mongo:7
@@ -161,6 +171,7 @@ jobs:
     name: Docker Compose CI & Playwright E2E
     runs-on: ubuntu-latest
     needs: [semgrep, client-ci, backend-unit, backend-integration]
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.image_tag == '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -252,7 +263,9 @@ jobs:
     name: Publish Images to GHCR
     runs-on: ubuntu-latest
     needs: [e2e-regression]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.image_tag == '')) && github.ref == 'refs/heads/main' }}
+    outputs:
+      image_tag: ${{ steps.meta.outputs.image_tag }}
     permissions:
       contents: read
       packages: write
@@ -262,7 +275,10 @@ jobs:
 
       - name: Set short SHA tag
         id: meta
-        run: echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -302,15 +318,42 @@ jobs:
           cache-from: type=gha,scope=client
           cache-to: type=gha,mode=max,scope=client
 
-  verify-azure-oidc:
-    name: Verify Azure OIDC
+  deploy-azure:
+    name: Deploy to Azure (Production)
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch'
+    needs: [publish-ghcr]
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      (
+        needs.publish-ghcr.result == 'success' ||
+        (github.event_name == 'workflow_dispatch' && inputs.image_tag != '')
+      )
     environment: Production
     permissions:
       id-token: write
       contents: read
+    env:
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_BACKEND_APP: ${{ vars.AZURE_BACKEND_APP }}
+      AZURE_CLIENT_APP: ${{ vars.AZURE_CLIENT_APP }}
     steps:
+      - name: Resolve and validate target image tag
+        id: target
+        env:
+          INPUT_IMAGE_TAG: ${{ inputs.image_tag }}
+          PUBLISHED_IMAGE_TAG: ${{ needs.publish-ghcr.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          IMAGE_TAG="${INPUT_IMAGE_TAG:-$PUBLISHED_IMAGE_TAG}"
+          if [[ ! "$IMAGE_TAG" =~ ^sha-[0-9a-f]{7,40}$ ]]; then
+            echo "::error::Invalid target image_tag '$IMAGE_TAG'. Expected format sha-<hex>."
+            exit 1
+          fi
+          echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "backend_image=ghcr.io/marianoinsa/hermanosjota-backend:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "client_image=ghcr.io/marianoinsa/hermanosjota-client:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+
       - name: Azure Login (OIDC)
         uses: azure/login@v2
         with:
@@ -318,7 +361,132 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Verify Azure account and Container Apps
+      - name: Capture current live Azure images
+        id: prev
         run: |
-          az account show --query "{name:name, id:id}" -o json
-          az containerapp list -g rg-hermanosjota-prod --query "[].{name:name, fqdn:properties.configuration.ingress.fqdn}" -o table
+          set -euo pipefail
+          az config set extension.use_dynamic_install=yes_without_prompt >/dev/null
+          PREV_BACKEND_IMAGE="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_BACKEND_APP" --query "properties.template.containers[0].image" -o tsv)"
+          PREV_CLIENT_IMAGE="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CLIENT_APP" --query "properties.template.containers[0].image" -o tsv)"
+          CLIENT_FQDN="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CLIENT_APP" --query "properties.configuration.ingress.fqdn" -o tsv)"
+          if [[ -z "$PREV_BACKEND_IMAGE" || -z "$PREV_CLIENT_IMAGE" || -z "$CLIENT_FQDN" ]]; then
+            echo "::error::Failed to read current Azure Container Apps state."
+            exit 1
+          fi
+          echo "prev_backend_image=${PREV_BACKEND_IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "prev_client_image=${PREV_CLIENT_IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "client_url=https://${CLIENT_FQDN}" >> "$GITHUB_OUTPUT"
+
+      - name: Rollout new images to Azure Container Apps
+        id: rollout
+        env:
+          TARGET_BACKEND_IMAGE: ${{ steps.target.outputs.backend_image }}
+          TARGET_CLIENT_IMAGE: ${{ steps.target.outputs.client_image }}
+        run: |
+          set -euo pipefail
+          az containerapp update \
+            --name "$AZURE_BACKEND_APP" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "$TARGET_BACKEND_IMAGE" \
+            --output none
+          az containerapp update \
+            --name "$AZURE_CLIENT_APP" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "$TARGET_CLIENT_IMAGE" \
+            --output none
+
+      - name: Post-deploy HTTPS Smoke Test
+        id: smoke
+        env:
+          CLIENT_URL: ${{ steps.prev.outputs.client_url }}
+        run: |
+          set -euo pipefail
+          HEALTH_OK=0
+          for i in $(seq 1 24); do
+            if BODY="$(curl -fsS --max-time 15 "${CLIENT_URL}/health" 2>/dev/null)" && \
+               echo "$BODY" | jq -e '.status == "ok" and .db == "connected"' >/dev/null 2>&1; then
+              echo "Health check passed on attempt $i: $BODY"
+              HEALTH_OK=1
+              break
+            fi
+            echo "Attempt $i/24: waiting for ${CLIENT_URL}/health..."
+            sleep 5
+          done
+          if [[ "$HEALTH_OK" -ne 1 ]]; then
+            echo "::error::Health check failed at ${CLIENT_URL}/health"
+            exit 1
+          fi
+
+          curl -fsS --max-time 15 -o /dev/null "${CLIENT_URL}/"
+          curl -fsS --max-time 15 -o /dev/null "${CLIENT_URL}/productos"
+
+          ENV_JS="$(curl -fsS --max-time 15 "${CLIENT_URL}/env-config.js")"
+          echo "$ENV_JS" | grep -q "window.__ENV__"
+
+          PRODS="$(curl -fsS --max-time 15 "${CLIENT_URL}/api/productos")"
+          echo "$PRODS" | jq -e 'type == "array"' >/dev/null
+
+          IMG_TYPE="$(curl -fsS --max-time 15 -o /dev/null -w "%{content_type}" "${CLIENT_URL}/images/Catalogo/Sof%C3%A1-Patagonia.png")"
+          if [[ "$IMG_TYPE" != image/png* ]]; then
+            echo "::error::Unexpected image content-type: $IMG_TYPE"
+            exit 1
+          fi
+          echo "All post-deploy HTTPS smoke checks passed."
+
+      - name: Automatic rollback on failure
+        id: rollback
+        if: >-
+          failure() &&
+          steps.prev.outputs.prev_backend_image != '' &&
+          steps.prev.outputs.prev_client_image != '' &&
+          (steps.rollout.outcome == 'failure' || steps.smoke.outcome == 'failure')
+        env:
+          PREV_BACKEND_IMAGE: ${{ steps.prev.outputs.prev_backend_image }}
+          PREV_CLIENT_IMAGE: ${{ steps.prev.outputs.prev_client_image }}
+          CLIENT_URL: ${{ steps.prev.outputs.client_url }}
+        run: |
+          set -euo pipefail
+          echo "::warning::Rolling back to previous images: backend=${PREV_BACKEND_IMAGE}, client=${PREV_CLIENT_IMAGE}"
+          az containerapp update \
+            --name "$AZURE_BACKEND_APP" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "$PREV_BACKEND_IMAGE" \
+            --output none
+          az containerapp update \
+            --name "$AZURE_CLIENT_APP" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --image "$PREV_CLIENT_IMAGE" \
+            --output none
+
+          for i in $(seq 1 24); do
+            if BODY="$(curl -fsS --max-time 15 "${CLIENT_URL}/health" 2>/dev/null)" && \
+               echo "$BODY" | jq -e '.status == "ok" and .db == "connected"' >/dev/null 2>&1; then
+              echo "Rollback health check passed on attempt $i: $BODY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Rollback health check failed at ${CLIENT_URL}/health"
+          exit 1
+
+      - name: Deploy Summary
+        if: always()
+        env:
+          IMAGE_TAG: ${{ steps.target.outputs.image_tag }}
+          PREV_BACKEND_IMAGE: ${{ steps.prev.outputs.prev_backend_image }}
+          PREV_CLIENT_IMAGE: ${{ steps.prev.outputs.prev_client_image }}
+          CLIENT_URL: ${{ steps.prev.outputs.client_url }}
+          ROLLOUT_OUTCOME: ${{ steps.rollout.outcome }}
+          SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
+          ROLLBACK_OUTCOME: ${{ steps.rollback.outcome }}
+        run: |
+          {
+            echo "### Azure Production Deploy Summary"
+            echo "- **Target Tag:** \`${IMAGE_TAG}\`"
+            echo "- **Client URL:** ${CLIENT_URL}"
+            echo "- **Previous Backend:** \`${PREV_BACKEND_IMAGE}\`"
+            echo "- **Previous Client:** \`${PREV_CLIENT_IMAGE}\`"
+            echo "- **Rollout:** ${ROLLOUT_OUTCOME}"
+            echo "- **Smoke Test:** ${SMOKE_OUTCOME}"
+            echo "- **Rollback:** ${ROLLBACK_OUTCOME:-not-triggered}"
+          } >> "$GITHUB_STEP_SUMMARY"
