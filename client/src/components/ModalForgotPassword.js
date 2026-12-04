@@ -2,7 +2,7 @@ import React, { useState, useCallback, useId } from "react";
 import '../styles/HeaderFooter.css';
 import { validarEmail } from "../utils/validarEmail";
 import ReCaptchaCheckbox from "./ReCaptchaCheckbox";
-import { API_BASE_URL } from '../config/api';
+import { API_BASE_URL, RECAPTCHA_SITE_KEY } from '../config/api';
 import { useNativeDialog } from "../hooks/useNativeDialog";
 
 
@@ -198,9 +198,9 @@ function ModalForgotPasswordContent({ onClose, onLogin, onShowLogin }) {
           </div>
 
           {showCaptcha && (
-            <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+            <div className="recaptcha-wrapper">
               <ReCaptchaCheckbox
-                siteKey={process.env.REACT_APP_RECAPTCHA_SITE_KEY}
+                siteKey={RECAPTCHA_SITE_KEY}
                 onVerify={handleCaptchaVerify}
               />
               {errors.captcha && (

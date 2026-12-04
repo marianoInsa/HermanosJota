@@ -111,7 +111,7 @@ function Header() {
 
           <button
             type="button"
-            className={`btn-icon-reset material-symbols-outlined header-usuario ${
+            className={`btn-icon-reset header-usuario ${
               usuario ? "logueado" : ""
             }`}
             aria-label={usuario ? `Menú de ${usuario.nombre}` : "Iniciar sesión"}
@@ -126,7 +126,9 @@ function Header() {
             }}
             title={usuario ? `${usuario?.nombre}` : "Iniciar sesión"}
           >
-            account_circle
+            <span className="material-symbols-outlined" aria-hidden="true">
+              account_circle
+            </span>
           </button>
 
           {/* Menú desplegable para cerrar sesion o ver perfil */}
@@ -194,6 +196,7 @@ function Header() {
         >
           <span
             className="header-carrito material-symbols-outlined"
+            aria-hidden="true"
             title="Carrito"
           >
             shopping_bag

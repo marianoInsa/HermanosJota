@@ -202,7 +202,7 @@ function ModalRegisterContent({ onClose, onLogin, onShowLogin }) {
           </div>
 
           {showCaptcha && (
-            <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+            <div className="recaptcha-wrapper">
               <ReCaptchaCheckbox
                 siteKey={RECAPTCHA_SITE_KEY}
                 onVerify={handleCaptchaVerify}
