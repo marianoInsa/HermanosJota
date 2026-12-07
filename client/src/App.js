@@ -14,6 +14,7 @@ import Producto from "./pages/Productos";
 import ToastContainer from "./components/ToastContainer";
 import useToast from "./hooks/useToast";
 import ProtectedRoute from "./components/ProtectedRoute";
+import ScrollManager from "./components/ScrollManager";
 import { CarritoProvider } from "./context/CarritoContext";
 import { AuthProvider } from "./context/AuthContext";
 
@@ -66,6 +67,7 @@ function App() {
     <AuthProvider>
       <CarritoProvider>
         <Router>
+          <ScrollManager />
           <RouteTitleUpdater />
           <ToastContainer toasts={toasts} removeToast={removeToast} />
           

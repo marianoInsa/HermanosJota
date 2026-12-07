@@ -33,6 +33,12 @@ $mongoUri = if ($env:MONGO_URI) { $env:MONGO_URI } else { $backendEnv["MONGO_URI
 $jwtSecret = if ($env:JWT_SECRET) { $env:JWT_SECRET } else { $backendEnv["JWT_SECRET"] }
 $recaptchaSecret = if ($env:RECAPTCHA_SECRET) { $env:RECAPTCHA_SECRET } else { $backendEnv["RECAPTCHA_SECRET"] }
 $recaptchaSiteKey = if ($env:REACT_APP_RECAPTCHA_SITE_KEY) { $env:REACT_APP_RECAPTCHA_SITE_KEY } else { $clientEnv["REACT_APP_RECAPTCHA_SITE_KEY"] }
+$cartoApiKey = if ($env:REACT_APP_CARTO_API_KEY) { $env:REACT_APP_CARTO_API_KEY } else { $clientEnv["REACT_APP_CARTO_API_KEY"] }
+$cartoSecretName = if ($env:CARTO_SECRET_NAME) { $env:CARTO_SECRET_NAME } else { $clientEnv["CARTO_SECRET_NAME"] }
+
+if ($cartoApiKey -and -not $cartoSecretName) {
+  throw "Falta CARTO_SECRET_NAME (en variable de entorno o client/.env) para referenciar REACT_APP_CARTO_API_KEY de forma segura."
+}
 
 if (-not $mongoUri -or -not $jwtSecret -or -not $recaptchaSecret -or -not $recaptchaSiteKey) {
   throw "Faltan secretos requeridos (MONGO_URI, JWT_SECRET, RECAPTCHA_SECRET, REACT_APP_RECAPTCHA_SITE_KEY) en variables de entorno o archivos .env."
@@ -64,6 +70,8 @@ try {
     jwtSecret        = @{ value = $jwtSecret }
     recaptchaSecret  = @{ value = $recaptchaSecret }
     recaptchaSiteKey = @{ value = $recaptchaSiteKey }
+    cartoApiKey      = @{ value = $(if ($cartoApiKey) { $cartoApiKey } else { "" }) }
+    cartoSecretName  = @{ value = $(if ($cartoSecretName) { $cartoSecretName } else { "" }) }
   } | ConvertTo-Json -Depth 4 | Set-Content -Path $tmpParams -Encoding UTF8
 
   $outputs = az deployment group create `

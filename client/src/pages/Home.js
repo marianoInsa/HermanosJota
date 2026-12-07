@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import '../styles/Home.css';
 //Carrusel inicial con slides:
 import CarruselHome from '../components/Carousel'
@@ -32,7 +33,7 @@ function obtenerAleatorios(array, n) {
 function Home() {
   const { agregarProducto } = useCarrito();
   const [cintaPausada, setCintaPausada] = useState(false);
-  const { data: productos } = useFetch(`${API_BASE_URL}/productos`, {
+  const { data: productos, loading } = useFetch(`${API_BASE_URL}/productos`, {
     initialData: [],
     transform: normalizeProducts,
   });
@@ -55,6 +56,8 @@ function Home() {
             productos={bestSellers}
             titulo="Best Sellers"
             mostrarMax={3}
+            loading={loading}
+            skeletonCount={3}
             onAddToCart={handleAddToCart} 
             emptyMessage="No hay productos más vendidos por el momento"
           />
@@ -132,13 +135,15 @@ function Home() {
 
         {/* Ver todo */}
         <section className="secc-vertodo">
-          <a href="/productos" className="link-ver-todo" id="btnVertodo">
+          <Link to="/productos" className="link-ver-todo" id="btnVertodo">
             <span className="texto-link">VER TODO</span>
             <span className="icono-flecha">&#10095;</span>
-          </a>
+          </Link>
           <ProductList
             productos={productosAleatorios}
             mostrarMax={3}
+            loading={loading}
+            skeletonCount={3}
             onAddToCart={handleAddToCart} 
           />
         </section>

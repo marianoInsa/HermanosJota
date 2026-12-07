@@ -7,15 +7,17 @@ import slide3 from '../images/Home/slide3.png';
 
 const slides = [
   {
+    id: "entrega-inmediata",
     src: slide1,
     alt: "Muebles estilo moderno",
     eyebrow: "PIEZAS EN STOCK",
     title: "Entrega Inmediata",
     ctaLabel: "VER PRODUCTOS",
-    ctaTo: "/productos?stock",
+    ctaTo: "/productos",
     isLcp: true,
   },
   {
+    id: "nuevos-disenos",
     src: slide2,
     alt: "Muebles estilo industrial",
     eyebrow: null,
@@ -25,6 +27,7 @@ const slides = [
     isLcp: false,
   },
   {
+    id: "disenos-a-medida",
     src: slide3,
     alt: "Muebles estilo rústico",
     eyebrow: "ELEGÍ EL TUYO",
@@ -112,7 +115,7 @@ function HomeCarousel() {
       >
         {slides.map((slide, i) => (
           <div
-            key={slide.ctaTo}
+            key={slide.id}
             className="slide"
             role="group"
             aria-roledescription="slide"

@@ -27,6 +27,9 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    text-decoration: none;
+    cursor: pointer;
+    color: inherit;
 }
 
 .header-marca #logo {
@@ -317,6 +320,19 @@ footer {
 }
 .footer-columna1 > a:hover{ color: var(--color-texto-invertido); }
 .footer-columna1 > a:hover::after{transform: scaleX(0);}
+
+.footer-link {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-link:hover,
+.footer-link:focus-visible {
+  color: var(--color-dorado);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 .contactos{
   display: flex;

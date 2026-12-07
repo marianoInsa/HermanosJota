@@ -83,6 +83,38 @@ fieldset.filtro-seccion{
   align-items:flex-start;
   gap:8px;
 }
+
+.filtro-seccion:last-child,
+fieldset.filtro-seccion:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.skeleton-filter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.skeleton-filter-line {
+  display: block;
+  height: 1rem;
+  width: 78%;
+}
+
+.skeleton-filter-line:nth-child(2) {
+  width: 62%;
+}
+
+.skeleton-filter-line:nth-child(3) {
+  width: 85%;
+}
+
+.skeleton-filter-line:nth-child(4) {
+  width: 70%;
+}
 .filtro-seccion h3,
 .filtro-seccion legend{
   margin:0 0 6px 0;
@@ -220,11 +252,16 @@ fieldset.filtro-seccion{
 
   /* en desktop no se muestra el botón de toggle y los filtros quedan visibles */
   .btn-toggle-filtros{ display:none; }
-  .filtros{ display:block !important; }
+  .filtros{
+    display:block !important;
+    align-self:start;
+    height:fit-content;
+  }
 
   .productos-container{
     display:grid;
     grid-template-columns:250px 1fr;
+    align-items:start;
     gap:25px;
     padding:30px 40px;
   }

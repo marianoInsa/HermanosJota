@@ -1,0 +1,201 @@
+.mapa-ubicacion-card {
+  width: 100%;
+  background-color: var(--color-fondo-secundario);
+  border: var(--color-borde);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--sombra-suave);
+}
+
+.mapa-ubicacion-canvas {
+  width: 100%;
+  height: 420px;
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  background-color: var(--color-fondo-secundario);
+}
+
+.mapa-ubicacion-canvas[data-map-theme="light"] .leaflet-tile-pane {
+  filter: sepia(12%) saturate(92%) contrast(116%) brightness(99%);
+}
+
+.mapa-ubicacion-canvas[data-map-theme="dark"] .leaflet-tile-pane {
+  filter: brightness(120%) contrast(128%) sepia(12%) saturate(90%);
+}
+
+/* Marcador personalizado Hermanos Jota */
+.hj-map-pin-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.hj-map-pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background-color: var(--color-madera);
+  border: 3px solid var(--color-dorado);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 2px auto 0;
+}
+
+.hj-map-pin__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--color-fondo);
+  transform: rotate(45deg);
+}
+
+/* Controles y Popup */
+.mapa-ubicacion-canvas .leaflet-control-zoom {
+  border: 1px solid var(--color-dorado-suave);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--sombra-suave);
+}
+
+.mapa-ubicacion-canvas .leaflet-control-zoom a {
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
+  border-bottom: 1px solid var(--color-dorado-suave);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mapa-ubicacion-canvas .leaflet-control-zoom a:hover {
+  background-color: var(--color-dorado);
+  color: var(--color-texto-blanco);
+}
+
+.mapa-ubicacion-canvas .leaflet-control-attribution {
+  background-color: rgba(250, 247, 242, 0.94);
+  color: var(--color-texto);
+  font-size: 0.72rem;
+}
+
+[data-theme="dark"] .mapa-ubicacion-canvas .leaflet-control-attribution {
+  background-color: rgba(26, 22, 18, 0.94);
+  color: var(--color-texto);
+}
+
+.mapa-ubicacion-canvas .leaflet-control-attribution a {
+  color: var(--color-madera);
+}
+
+[data-theme="dark"] .mapa-ubicacion-canvas .leaflet-control-attribution a {
+  color: var(--color-dorado);
+}
+
+.mapa-ubicacion-canvas .leaflet-popup-content-wrapper,
+.mapa-ubicacion-canvas .leaflet-popup-tip {
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
+  border: 1px solid var(--color-dorado-suave);
+  box-shadow: var(--sombra-suave);
+}
+
+.hj-map-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 190px;
+}
+
+.hj-map-popup__title {
+  font-family: "Playfair Display", serif;
+  color: var(--color-madera);
+  font-size: 0.98rem;
+}
+
+[data-theme="dark"] .hj-map-popup__title {
+  color: var(--color-dorado);
+}
+
+.hj-map-popup__text,
+.hj-map-popup__hours {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--color-texto);
+}
+
+.hj-map-popup__hours {
+  opacity: 0.9;
+}
+
+.hj-map-popup__link {
+  margin-top: 0.25rem;
+  color: var(--color-madera);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+[data-theme="dark"] .hj-map-popup__link {
+  color: var(--color-dorado);
+}
+
+.hj-map-popup__link:hover {
+  color: var(--color-dorado);
+}
+
+/* Barra inferior */
+.mapa-ubicacion-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background-color: var(--color-fondo-secundario);
+  border-top: var(--color-borde);
+}
+
+.mapa-ubicacion-bar__titulo {
+  font-family: "Playfair Display", serif;
+  font-weight: 600;
+  color: var(--color-madera);
+  font-size: 1rem;
+  margin-bottom: 0.2rem;
+}
+
+.mapa-ubicacion-bar__detalle {
+  font-size: 0.85rem;
+  color: var(--color-texto-secundario);
+  margin: 0;
+}
+
+.mapa-ubicacion-bar__enlace {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1rem;
+  border-radius: 6px;
+  background-color: var(--color-madera);
+  color: var(--color-texto-blanco);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease;
+}
+
+.mapa-ubicacion-bar__enlace:hover,
+.mapa-ubicacion-bar__enlace:focus-visible {
+  background-color: var(--color-dorado);
+  color: var(--color-texto-invertido);
+}
+
+@media (max-width: 576px) {
+  .mapa-ubicacion-canvas {
+    height: 320px;
+  }
+
+  .mapa-ubicacion-bar {
+    padding: 0.85rem 1rem;
+  }
+}
