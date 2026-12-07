@@ -33,6 +33,15 @@ param recaptchaSecret string
 @description('Google reCAPTCHA public site key')
 param recaptchaSiteKey string
 
+@secure()
+@description('CARTO Basemaps API key')
+param cartoApiKey string = ''
+
+@description('Azure Container Apps secret name for CARTO API key (supplied at deploy time)')
+param cartoSecretName string = ''
+
+var hasCartoSecret = !empty(cartoApiKey) && !empty(cartoSecretName)
+
 @description('Minimum backend replicas (keep 1 while in-memory state exists)')
 param backendMinReplicas int = 1
 
@@ -233,6 +242,14 @@ resource clientApp 'Microsoft.App/containerApps@2024-03-01' = {
         transport: 'http'
         allowInsecure: false
       }
+      secrets: hasCartoSecret
+        ? [
+            {
+              name: cartoSecretName
+              value: cartoApiKey
+            }
+          ]
+        : []
     }
     template: {
       containers: [
@@ -243,20 +260,30 @@ resource clientApp 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: [
-            {
-              name: 'BACKEND_URL'
-              value: 'https://${backendApp.properties.configuration.ingress.fqdn}'
-            }
-            {
-              name: 'REACT_APP_API_URL'
-              value: '/api'
-            }
-            {
-              name: 'REACT_APP_RECAPTCHA_SITE_KEY'
-              value: recaptchaSiteKey
-            }
-          ]
+          env: concat(
+            [
+              {
+                name: 'BACKEND_URL'
+                value: 'https://${backendApp.properties.configuration.ingress.fqdn}'
+              }
+              {
+                name: 'REACT_APP_API_URL'
+                value: '/api'
+              }
+              {
+                name: 'REACT_APP_RECAPTCHA_SITE_KEY'
+                value: recaptchaSiteKey
+              }
+            ],
+            hasCartoSecret
+              ? [
+                  {
+                    name: 'REACT_APP_CARTO_API_KEY'
+                    secretRef: cartoSecretName
+                  }
+                ]
+              : []
+          )
           probes: [
             {
               type: 'Readiness'
