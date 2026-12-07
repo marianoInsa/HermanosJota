@@ -7,11 +7,13 @@ escape_js() {
 
 API_URL="$(escape_js "${REACT_APP_API_URL:-/api}")"
 SITE_KEY="$(escape_js "${REACT_APP_RECAPTCHA_SITE_KEY:-}")"
+CARTO_KEY="$(escape_js "${REACT_APP_CARTO_API_KEY:-}")"
 
 cat <<EOF > /usr/share/nginx/html/env-config.js
 window.__ENV__ = {
   REACT_APP_API_URL: "${API_URL}",
-  REACT_APP_RECAPTCHA_SITE_KEY: "${SITE_KEY}"
+  REACT_APP_RECAPTCHA_SITE_KEY: "${SITE_KEY}",
+  REACT_APP_CARTO_API_KEY: "${CARTO_KEY}"
 };
 EOF
 
