@@ -1,5 +1,5 @@
 import React, { useState, useRef, useContext, useEffect } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
 import { useTheme } from "../context/ThemeContext";
@@ -27,6 +27,18 @@ function Header() {
 
   const userMenuRef = useRef(null);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  const handleNavClick = (targetPath) => () => {
+    setMenuOpen(false);
+    if (pathname === targetPath) {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      } catch {
+        window.scrollTo(0, 0);
+      }
+    }
+  };
 
   useEffect(() => {
     if (!showUserMenu) return;
@@ -57,10 +69,15 @@ function Header() {
       <a href="#main-content" className="skip-link visually-hidden">
         Saltar al contenido principal
       </a>
-      <div className="header-marca">
+      <Link
+        to="/"
+        className="header-marca"
+        aria-label="Hermanos Jota - Ir al inicio"
+        onClick={handleNavClick("/")}
+      >
         <img src={logo} alt="Logo Hermanos Jota" id="logo" />
         <p>Hermanos Jota</p>
-      </div>
+      </Link>
 
       <nav aria-label="Principal" className={`header-nav ${isMobile && menuOpen ? "open" : ""}`}>
         {isMobile && (
@@ -75,18 +92,18 @@ function Header() {
         )}
         <ul>
           <li>
-            <NavLink to="/" end>INICIO</NavLink>
+            <NavLink to="/" end onClick={handleNavClick("/")}>INICIO</NavLink>
           </li>
           <li>
-            <NavLink to="/productos">PRODUCTOS</NavLink>
+            <NavLink to="/productos" onClick={handleNavClick("/productos")}>PRODUCTOS</NavLink>
           </li>
           <li>
-            <NavLink to="/contacto">CONTACTO</NavLink>
+            <NavLink to="/contacto" onClick={handleNavClick("/contacto")}>CONTACTO</NavLink>
           </li>
           {/* Solo mostrar Administrar si es admin */}
           {(esAdmin || esEditor) && (
             <li>
-              <NavLink to="/admin" className="admin-link">
+              <NavLink to="/admin" className="admin-link" onClick={handleNavClick("/admin")}>
                 ADMINISTRAR
               </NavLink>
             </li>

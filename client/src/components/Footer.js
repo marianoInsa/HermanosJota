@@ -23,13 +23,35 @@ function Footer() {
                     <img src={icono_Wsp} alt="logo whatsapp" id="icono-wsp-contacto"/>
                 </a> 
             </div>
-            <p>+54 11 4567-8900</p>
-            <p>info@hermanosjota.com.ar</p>
+            <p>
+                <a
+                    href="https://wa.me/541145678900"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="footer-link"
+                >
+                    +54 11 4567-8900
+                </a>
+            </p>
+            <p>
+                <a href="mailto:info@hermanosjota.com.ar" className="footer-link">
+                    info@hermanosjota.com.ar
+                </a>
+            </p>
         </div>
         <div className="footer-columna2">
             <div className="ubi-taller">
                 <p>Hermanos Jota — Casa Taller</p>
-                <p><b>Barrio de San Cristóbal</b>, Av. San Juan 2847 - CABA</p>
+                <p>
+                    <a
+                        href="https://www.google.com/maps/search/?api=1&query=Av.+San+Juan+2847,+San+Crist%C3%B3bal,+CABA,+Argentina"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="footer-link"
+                    >
+                        <b>Barrio de San Cristóbal</b>, Av. San Juan 2847 - CABA
+                    </a>
+                </p>
             </div> 
             <div className="horarios">
                 <img src={icono_Calendar} alt="icono-horario"/>
