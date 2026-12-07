@@ -30,8 +30,90 @@
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
     gap: 1.5rem;
   }
+
+  .tarjeta-producto-skeleton {
+    min-width: 0;
+    width: 100%;
+  }
   
   .product-list-titulo {
     font-size: 1.5rem;
+  }
+}
+
+/* Skeleton loading pattern */
+.skeleton[aria-busy="true"] {
+  --skeleton-tone: rgba(160, 82, 45, 0.14);
+  --skeleton-tone: color-mix(in oklab, var(--color-fondo-tarjeta) 86%, var(--color-texto) 14%);
+  --skeleton-highlight: rgba(255, 255, 255, 0.45);
+  --skeleton-highlight: color-mix(in oklab, var(--color-fondo-tarjeta) 96%, var(--color-texto) 4%);
+}
+
+.skeleton[aria-busy="true"] .skeleton-media {
+  width: 80%;
+  margin: 0 auto 20px auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  background-color: var(--skeleton-tone);
+}
+
+.skeleton[aria-busy="true"] :is(.skeleton-heading, .skeleton-price, .skeleton-filter-line) {
+  color: transparent;
+  user-select: none;
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: var(--skeleton-tone);
+  min-block-size: 1lh;
+  max-block-size: 1lh;
+}
+
+.skeleton[aria-busy="true"] .skeleton-heading {
+  width: 78%;
+  margin: 10px auto 20px auto;
+}
+
+.skeleton[aria-busy="true"] .skeleton-price {
+  width: 45%;
+  margin: 0 auto;
+}
+
+.skeleton[aria-busy="true"] .btnAgregarCarrito {
+  color: transparent;
+  border-top-color: transparent;
+  background-color: var(--skeleton-tone);
+  cursor: default;
+  pointer-events: none;
+}
+
+.skeleton[aria-busy="true"] .btnAgregarCarrito > * {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes skeletonShimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  .skeleton[aria-busy="true"] :is(.skeleton-media, .skeleton-heading, .skeleton-price, .btnAgregarCarrito, .skeleton-filter-line) {
+    background-image: linear-gradient(110deg, transparent 25%, var(--skeleton-highlight) 50%, transparent 75%);
+    background-size: 200% 100%;
+    background-attachment: fixed;
+    animation: skeletonShimmer 1.8s linear infinite;
+  }
+}
+
+@media (forced-colors: active) {
+  .skeleton[aria-busy="true"] {
+    --skeleton-tone: GrayText;
+    --skeleton-highlight: GrayText;
+  }
+
+  .skeleton[aria-busy="true"] :is(.skeleton-media, .skeleton-heading, .skeleton-price, .btnAgregarCarrito, .skeleton-filter-line) {
+    forced-color-adjust: none;
   }
 }

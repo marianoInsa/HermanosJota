@@ -12,7 +12,7 @@ function Productos({ showToast }) {
     initialData: [],
     transform: normalizeProducts,
   });
-  const { data: categorias } = useFetch(`${API_BASE_URL}/categories`, {
+  const { data: categorias, loading: loadingCategorias } = useFetch(`${API_BASE_URL}/categories`, {
     initialData: [],
   });
 
@@ -111,16 +111,7 @@ function Productos({ showToast }) {
     ordenamiento,
   ]);
 
-  // Estados de carga o error
-  if (loading)
-    return (
-      <main id="main-content">
-        <div className="buscador-productos">
-          <p>Cargando productos...</p>
-        </div>
-      </main>
-    );
-
+  // Estado de error
   if (error)
     return (
       <main id="main-content">
@@ -181,18 +172,32 @@ function Productos({ showToast }) {
         {/* Filtro: Categoría - CORREGIDO */}
         <fieldset className="filtro-seccion">
           <legend>Categoría</legend>
-          {categoriasConNombres.map((cat, i) => (
-            <label key={cat.id || i} htmlFor={`cat-${i}`}>
-              <input
-                type="checkbox"
-                id={`cat-${i}`}
-                value={cat.id}
-                onChange={handleCategoriaChange}
-                checked={categoriaSeleccionadas.includes(cat.id)}
-              />
-              {cat.nombre}
-            </label>
-          ))}
+          {(loading || loadingCategorias) && categoriasConNombres.length === 0 ? (
+            <div
+              className="skeleton-filter-list skeleton"
+              aria-busy="true"
+              aria-hidden="true"
+              inert={true}
+            >
+              <span className="skeleton-filter-line" />
+              <span className="skeleton-filter-line" />
+              <span className="skeleton-filter-line" />
+              <span className="skeleton-filter-line" />
+            </div>
+          ) : (
+            categoriasConNombres.map((cat, i) => (
+              <label key={cat.id || i} htmlFor={`cat-${i}`}>
+                <input
+                  type="checkbox"
+                  id={`cat-${i}`}
+                  value={cat.id}
+                  onChange={handleCategoriaChange}
+                  checked={categoriaSeleccionadas.includes(cat.id)}
+                />
+                {cat.nombre}
+              </label>
+            ))
+          )}
         </fieldset>
 
         {/* Filtro: Certificación */}
@@ -299,6 +304,8 @@ function Productos({ showToast }) {
         
         <ProductList
           productos={productosOrdenados}
+          loading={loading}
+          skeletonCount={6}
           onAddToCart={handleAddToCart}
           emptyMessage="No se encontraron productos con los filtros aplicados"
         />

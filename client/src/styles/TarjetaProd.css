@@ -9,7 +9,8 @@
   }
 }
 
-.tarjeta-producto {
+.tarjeta-producto,
+.tarjeta-producto-skeleton {
   flex: 0 0 auto; 
   background-color: var(--color-madera);
   border-radius: 12px;
@@ -82,7 +83,8 @@
   text-decoration: none !important ;
 }
 
-.tarjeta-producto h3 {
+.tarjeta-producto h3,
+.tarjeta-producto-skeleton h3 {
   font-family: "Playfair Display", sans-serif;
   color: var(--color-madera);
   margin-top: 10px;
@@ -91,7 +93,8 @@
   letter-spacing: 1px;
 }
 
-.tarjeta-producto p {
+.tarjeta-producto p,
+.tarjeta-producto-skeleton p {
   color: var(--color-texto);
   text-align: center;
   font-weight: 600;
