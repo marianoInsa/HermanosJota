@@ -27,11 +27,12 @@ function Header() {
 
   const userMenuRef = useRef(null);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
 
-  const handleNavClick = (targetPath) => () => {
+  const handleNavClick = (targetPath) => (e) => {
     setMenuOpen(false);
-    if (pathname === targetPath) {
+    if (pathname === targetPath && !search && !hash) {
+      e.preventDefault();
       try {
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
       } catch {

@@ -71,22 +71,22 @@ test.describe("UI Improvements & Regressions", () => {
     await page.goto("/");
     await expect(page.locator(".tarjeta-producto").first()).toBeVisible({ timeout: 15000 });
 
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, left: 0, behavior: "instant" }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
 
     await page.locator('.header-nav a[href="/productos"]').click();
     await expect(page).toHaveURL(/\/productos$/);
     await expect(page.locator(".tarjeta-producto").first()).toBeVisible({ timeout: 15000 });
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, left: 0, behavior: "instant" }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
 
     await page.locator('.header-nav a[href="/productos"]').click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, left: 0, behavior: "instant" }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
 
     await page.locator(".header-marca").click();
     await expect(page).toHaveURL(/\/$/);

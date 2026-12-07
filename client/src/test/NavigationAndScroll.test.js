@@ -128,6 +128,7 @@ describe("Fase 1 - Navegación, Scroll, Header, Footer y Hero", () => {
     window.scrollTo.mockClear();
 
     fireEvent.click(screen.getByRole("link", { name: "PRODUCTOS" }));
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
     expect(window.scrollTo).toHaveBeenCalledWith({
       top: 0,
       left: 0,
@@ -137,6 +138,7 @@ describe("Fase 1 - Navegación, Scroll, Header, Footer y Hero", () => {
     window.scrollTo.mockClear();
 
     fireEvent.click(screen.getByRole("link", { name: "PRODUCTOS" }));
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
     expect(window.scrollTo).toHaveBeenCalledWith({
       top: 0,
       left: 0,
