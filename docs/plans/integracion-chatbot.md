@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Documento en estado de propuesta:** Este plan es una propuesta de diseño inicial de alto nivel y está **sujeto a cambios** antes y durante su implementación.
 
-**Estado:** En progreso (Fases 1, 2 y 3 completadas)  
+**Estado:** En progreso (Fases 1 a 4 completadas; Fase 5 futura)  
 **Fecha:** 2026-12-07  
 **Última actualización:** 2026-12-08  
 **Alcance:** Sitio web Hermanos Jota, nuevo microservicio Agente y API de [ChatBot-RAG](https://github.com/marianoInsa/ChatBot-RAG)
@@ -124,6 +124,12 @@ El diseño del componente en React sigue lineamientos de **Modern Web Guidance**
   3. **Pruebas del Frontend:** Pruebas de componente validando apertura/cierre, foco, manejo seguro de teclado/IME, chips, fuentes sanitizadas, almacenamiento de sesión y cancelación.
   4. **Pruebas E2E y manuales:** Flujo completo en navegador verificando navegación entre rutas, modo claro/oscuro, vista móvil, navegación exclusiva por teclado y conmutación real ante fallo del proveedor principal.
 
+### Estado de implementación (Fase 4)
+
+- **Proxy y orquestación de contenedores:** `client/nginx/default.conf.template`, `40-env-config.sh` y `client/Dockerfile` exponen `/agente/` en el mismo origen hacia `AGENTE_URL` con timeouts amplios; `docker-compose.yml` y `docker-compose.ci.yml` incorporan el servicio `agente`.
+- **Infraestructura y CI/CD:** `infra/main.bicep` e `infra/deploy.ps1` agregan la Container App `agente` con secretos parametrizados; `.github/workflows/ci-cd.yml` suma el job `agente-ci`, build/healthcheck en `e2e-regression`, publicación en GHCR y rollout/rollback en Azure.
+- **Suite E2E (`e2e/tests/chatbot-widget.spec.js`):** Cubre warmup, chips y fuentes colapsables en mismo origen, persistencia entre rutas/recargas, limpieza de sesión, modo oscuro, vista móvil y navegación exclusiva por teclado.
+
 ---
 
 ## 7. Hoja de Ruta Propuesta (Fases)
@@ -133,5 +139,5 @@ El diseño del componente en React sigue lineamientos de **Modern Web Guidance**
 | **Fase 1**          | `ChatBot-RAG`         | Completada ([PR #15](https://github.com/marianoInsa/ChatBot-RAG/pull/15))              | Autenticación entre servicios, conmutación automática Groq → Gemini, historial opcional, ejecución no bloqueante, limitación de tasa, secretos en infraestructura y pruebas.             |
 | **Fase 2**          | `HermanosJota/agente` | Completada (`HermanosJota/agente/`)                                                    | Microservicio Node.js con Vercel AI SDK v7 + Zod + Express 5 (`orquestador/`, `modelo/`, `base-de-conocimiento/`, `memoria/`, `tools/`), endpoints `/agente/*`, `Dockerfile` y 28 pruebas Vitest/Supertest. |
 | **Fase 3**          | `HermanosJota/client` | Completada (`HermanosJota/client/`)                                                    | Widget flotante accesible en React, estilos claro/oscuro, persistencia en sesión de pestaña, controles de UX y pruebas unitarias.                                                        |
-| **Fase 4**          | Infraestructura y E2E | Pendiente                                                                              | Proxy inverso en servidor web, compose local y CI, plantilla de infraestructura en la nube, pipeline CI/CD y suite E2E en navegador.                                                     |
+| **Fase 4**          | Infraestructura y E2E | Completada                                                                             | Proxy inverso en servidor web, compose local y CI, plantilla de infraestructura en la nube, pipeline CI/CD y suite E2E en navegador.                                                     |
 | **Fase 5 (Futura)** | Evolución del Agente  | Planificada                                                                            | Incorporación progresiva de nuevas herramientas en `tools/` (gestión de carrito, consulta de stock en vivo, búsqueda web) sobre el registro ya establecido.                              |
