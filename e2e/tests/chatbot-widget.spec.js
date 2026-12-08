@@ -121,4 +121,36 @@ test.describe("ChatWidget & /agente proxy", () => {
     await expect(page.locator("dialog.chat-widget-panel")).not.toBeVisible();
     await expect(launcher).toBeFocused();
   });
+
+  test("@regression consulta productos más vendidos y precios reales desde la base de datos", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /abrir asistente virtual/i }).click();
+
+    const dialog = page.locator("dialog.chat-widget-panel");
+    await expect(dialog).toBeVisible();
+
+    const input = page.getByLabel("Escribí tu consulta");
+    await input.fill("¿Cuáles son los productos más vendidos y sus precios?");
+
+    const chatPromise = page.waitForResponse(
+      (res) => res.url().includes("/agente/chat") && res.request().method() === "POST"
+    );
+    await page.getByRole("button", { name: /enviar consulta/i }).click();
+
+    const chatRes = await chatPromise;
+    expect(chatRes.status()).toBe(200);
+
+    const lastAssistantMsg = dialog.locator(".chat-msg-assistant").last();
+    await expect(lastAssistantMsg).toContainText("$");
+    await expect(lastAssistantMsg).toContainText("ARS");
+
+    const sourcesSummary = lastAssistantMsg.locator(".chat-sources summary");
+    await expect(sourcesSummary).toContainText("Fuentes (1)");
+    await sourcesSummary.click();
+    await expect(lastAssistantMsg.locator(".chat-sources-list")).toContainText(
+      "Catálogo en vivo Hermanos Jota"
+    );
+  });
 });
