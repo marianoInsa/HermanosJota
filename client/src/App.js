@@ -15,6 +15,7 @@ import ToastContainer from "./components/ToastContainer";
 import useToast from "./hooks/useToast";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ScrollManager from "./components/ScrollManager";
+import ChatWidget from "./components/ChatWidget";
 import { CarritoProvider } from "./context/CarritoContext";
 import { AuthProvider } from "./context/AuthContext";
 
@@ -178,6 +179,7 @@ function App() {
           </Routes>
           </Suspense>
           
+          <ChatWidget />
           <Footer />
         </Router>
       </CarritoProvider>
