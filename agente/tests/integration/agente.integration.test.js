@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/app.js";
 import { loadConfig } from "../../src/config/env.js";
 import { InMemoryRateLimiter } from "../../src/middlewares/rateLimiter.js";
-import { RagError } from "../../src/tools/errors.js";
+import { CatalogError, RagError } from "../../src/tools/errors.js";
 
 function buildTestApp(overrides = {}) {
   const config = loadConfig({
@@ -31,6 +31,7 @@ describe("Agente HTTP Integration", () => {
       service: "hermanos-jota-agente",
       providerMode: "mock",
       ragConfigured: true,
+      catalogConfigured: true,
     });
 
     const h2 = await request(app).get("/agente/health");
@@ -148,6 +149,51 @@ describe("Agente HTTP Integration", () => {
     expect(r3.status).toBe(429);
     expect(r3.headers["retry-after"]).toBeDefined();
     expect(r3.body.code).toBe("RATE_LIMITED");
+
+    app.locals.cleanup();
+  });
+
+  it("consulta productos más vendidos y precios vía consultar_catalogo_db y devuelve fuentes", async () => {
+    const app = buildTestApp();
+
+    const res = await request(app)
+      .post("/agente/chat")
+      .send({ message: "¿Cuáles son los productos más vendidos y sus precios?" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.reply).toContain("Sofá Patagonia");
+    expect(res.body.reply).toContain("$450.000");
+    expect(res.body.meta.toolsUsed).toEqual(["consultar_catalogo_db"]);
+    expect(res.body.sources).toEqual([
+      {
+        source: "catalogo-db",
+        source_type: "unknown",
+        page: null,
+        title: "Catálogo en vivo Hermanos Jota",
+      },
+    ]);
+
+    app.locals.cleanup();
+  });
+
+  it("propaga errores 503/504 de CatalogError vía HTTP sin ocultarlos", async () => {
+    const app = buildTestApp({
+      catalogClient: {
+        query: async () => {
+          throw new CatalogError("Timeout de catálogo", {
+            statusCode: 504,
+            code: "GATEWAY_TIMEOUT",
+          });
+        },
+      },
+    });
+
+    const res = await request(app)
+      .post("/agente/chat")
+      .send({ message: "¿Hay stock del Sofá Patagonia?" });
+
+    expect(res.status).toBe(504);
+    expect(res.body.code).toBe("GATEWAY_TIMEOUT");
 
     app.locals.cleanup();
   });

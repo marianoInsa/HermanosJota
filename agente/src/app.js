@@ -18,9 +18,11 @@ import {
 import { AllProvidersFailedError } from "./modelo/errors.js";
 import { createModelCandidates } from "./modelo/factory.js";
 import { AgentOrchestrator } from "./orquestador/orchestrator.js";
-import { RagError } from "./tools/errors.js";
+import { CatalogClient } from "./tools/catalogClient.js";
+import { CATALOG_TOOL_NAME, createCatalogTool } from "./tools/catalogTool.js";
+import { ToolServiceError } from "./tools/errors.js";
 import { RagClient } from "./tools/ragClient.js";
-import { createRagTool } from "./tools/ragTool.js";
+import { createRagTool, RAG_TOOL_NAME } from "./tools/ragTool.js";
 import { ToolRegistry } from "./tools/registry.js";
 
 /**
@@ -66,9 +68,21 @@ export function createApp(options = {}) {
       mockMode: config.ragMockMode,
     });
 
+  const catalogClient =
+    options.catalogClient ??
+    new CatalogClient({
+      backendApiUrl: config.backendApiUrl,
+      timeoutMs: config.catalogTimeoutMs,
+      cacheTtlMs: config.catalogCacheTtlMs,
+      mockMode: config.catalogMockMode,
+    });
+
   const toolRegistry = options.toolRegistry ?? new ToolRegistry();
-  if (!toolRegistry.has("consultar_conocimiento_rag")) {
+  if (!toolRegistry.has(RAG_TOOL_NAME)) {
     toolRegistry.register(createRagTool(ragClient));
+  }
+  if (!toolRegistry.has(CATALOG_TOOL_NAME)) {
+    toolRegistry.register(createCatalogTool(catalogClient));
   }
 
   const modelCandidates =
@@ -101,6 +115,7 @@ export function createApp(options = {}) {
     service: "hermanos-jota-agente",
     providerMode: config.modelProvider,
     ragConfigured: Boolean(config.ragApiUrl) || config.ragMockMode,
+    catalogConfigured: Boolean(config.backendApiUrl) || config.catalogMockMode,
     activeSessions: sessionStore.size(),
   });
 
@@ -176,7 +191,7 @@ export function createApp(options = {}) {
       });
     }
 
-    if (err instanceof RagError) {
+    if (err instanceof ToolServiceError) {
       if (err.retryAfter) {
         res.setHeader("Retry-After", String(err.retryAfter));
       }
