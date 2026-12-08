@@ -18,6 +18,90 @@ param backendImage string
 @description('Full GHCR image reference for client')
 param clientImage string
 
+@description('Full GHCR image reference for agente')
+param agenteImage string = 'ghcr.io/marianoinsa/hermanosjota-agente:latest'
+
+@description('Minimum agente replicas')
+param agenteMinReplicas int = 1
+
+@description('Maximum agente replicas')
+param agenteMaxReplicas int = 1
+
+@description('Agente model provider mode (auto | groq | gemini | mock)')
+param agenteModelProvider string = 'auto'
+
+@description('Default Groq model for agente')
+param groqModel string = 'openai/gpt-oss-20b'
+
+@description('Default Gemini model for agente')
+param geminiModel string = 'gemini-flash-lite-latest'
+
+@description('Base URL of ChatBot-RAG API')
+param ragApiUrl string = ''
+
+@secure()
+@description('Optional Groq API key for agente')
+param groqApiKey string = ''
+
+@description('Optional Container App secret name for Groq API key')
+param groqSecretName string = ''
+
+@secure()
+@description('Optional Gemini API key for agente')
+param geminiApiKey string = ''
+
+@description('Optional Container App secret name for Gemini API key')
+param geminiSecretName string = ''
+
+@secure()
+@description('Optional S2S token for ChatBot-RAG')
+param ragServiceToken string = ''
+
+@description('Optional Container App secret name for S2S token')
+param ragServiceTokenSecretName string = ''
+
+var agenteSecrets = concat(
+  !empty(groqApiKey) && !empty(groqSecretName) ? [
+    {
+      name: groqSecretName
+      value: groqApiKey
+    }
+  ] : [],
+  !empty(geminiApiKey) && !empty(geminiSecretName) ? [
+    {
+      name: geminiSecretName
+      value: geminiApiKey
+    }
+  ] : [],
+  !empty(ragServiceToken) && !empty(ragServiceTokenSecretName) ? [
+    {
+      name: ragServiceTokenSecretName
+      value: ragServiceToken
+    }
+  ] : []
+)
+
+var agenteSecretEnv = concat(
+  !empty(groqApiKey) && !empty(groqSecretName) ? [
+    {
+      name: 'GROQ_API_KEY'
+      secretRef: groqSecretName
+    }
+  ] : [],
+  !empty(geminiApiKey) && !empty(geminiSecretName) ? [
+    {
+      name: 'GEMINI_API_KEY'
+      secretRef: geminiSecretName
+    }
+  ] : [],
+  !empty(ragServiceToken) && !empty(ragServiceTokenSecretName) ? [
+    {
+      name: 'RAG_SERVICE_TOKEN'
+      secretRef: ragServiceTokenSecretName
+    }
+  ] : []
+)
+
 @secure()
 @description('MongoDB Atlas connection string')
 param mongoUri string
@@ -228,6 +312,100 @@ resource backendApp 'Microsoft.App/containerApps@2024-03-01' = {
   }
 }
 
+resource agenteApp 'Microsoft.App/containerApps@2024-03-01' = {
+  name: '${prefix}-agente'
+  location: location
+  properties: {
+    managedEnvironmentId: managedEnv.id
+    workloadProfileName: 'Consumption'
+    configuration: {
+      activeRevisionsMode: 'Single'
+      ingress: {
+        external: true
+        targetPort: 5000
+        transport: 'http'
+        allowInsecure: false
+      }
+      secrets: agenteSecrets
+    }
+    template: {
+      containers: [
+        {
+          name: 'agente'
+          image: agenteImage
+          resources: {
+            cpu: json('0.25')
+            memory: '0.5Gi'
+          }
+          env: concat(
+            [
+              {
+                name: 'PORT'
+                value: '5000'
+              }
+              {
+                name: 'NODE_ENV'
+                value: 'production'
+              }
+              {
+                name: 'TRUST_PROXY'
+                value: '1'
+              }
+              {
+                name: 'CORS_ORIGINS'
+                value: 'https://${prefix}-client.${managedEnv.properties.defaultDomain}'
+              }
+              {
+                name: 'AGENT_MODEL_PROVIDER'
+                value: agenteModelProvider
+              }
+              {
+                name: 'GROQ_MODEL'
+                value: groqModel
+              }
+              {
+                name: 'GEMINI_MODEL'
+                value: geminiModel
+              }
+              {
+                name: 'RAG_API_URL'
+                value: ragApiUrl
+              }
+            ],
+            agenteSecretEnv
+          )
+          probes: [
+            {
+              type: 'Readiness'
+              httpGet: {
+                path: '/health'
+                port: 5000
+              }
+              initialDelaySeconds: 5
+              periodSeconds: 10
+              failureThreshold: 6
+            }
+            {
+              type: 'Liveness'
+              httpGet: {
+                path: '/health'
+                port: 5000
+              }
+              initialDelaySeconds: 15
+              periodSeconds: 30
+              failureThreshold: 3
+            }
+          ]
+        }
+      ]
+      scale: {
+        minReplicas: agenteMinReplicas
+        maxReplicas: agenteMaxReplicas
+      }
+    }
+  }
+}
+
 resource clientApp 'Microsoft.App/containerApps@2024-03-01' = {
   name: '${prefix}-client'
   location: location
@@ -267,8 +445,16 @@ resource clientApp 'Microsoft.App/containerApps@2024-03-01' = {
                 value: 'https://${backendApp.properties.configuration.ingress.fqdn}'
               }
               {
+                name: 'AGENTE_URL'
+                value: 'https://${agenteApp.properties.configuration.ingress.fqdn}'
+              }
+              {
                 name: 'REACT_APP_API_URL'
                 value: '/api'
+              }
+              {
+                name: 'REACT_APP_AGENTE_URL'
+                value: '/agente'
               }
               {
                 name: 'REACT_APP_RECAPTCHA_SITE_KEY'
@@ -318,6 +504,7 @@ resource clientApp 'Microsoft.App/containerApps@2024-03-01' = {
 
 output clientUrl string = 'https://${clientApp.properties.configuration.ingress.fqdn}'
 output backendFqdn string = backendApp.properties.configuration.ingress.fqdn
+output agenteFqdn string = agenteApp.properties.configuration.ingress.fqdn
 output oidcClientId string = ghaIdentity.properties.clientId
 output oidcPrincipalId string = ghaIdentity.properties.principalId
 output environmentName string = managedEnv.name
