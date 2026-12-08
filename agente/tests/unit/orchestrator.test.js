@@ -5,7 +5,11 @@ import { SessionStore } from "../../src/memoria/sessionStore.js";
 import { AllProvidersFailedError } from "../../src/modelo/errors.js";
 import { createMockCandidate } from "../../src/modelo/proveedores/mock.js";
 import { AgentOrchestrator } from "../../src/orquestador/orchestrator.js";
-import { RagError } from "../../src/tools/errors.js";
+import { CatalogError, RagError } from "../../src/tools/errors.js";
+import {
+  CATALOG_TOOL_NAME,
+  createCatalogTool,
+} from "../../src/tools/catalogTool.js";
 import { createRagTool, RAG_TOOL_NAME } from "../../src/tools/ragTool.js";
 import { ToolRegistry } from "../../src/tools/registry.js";
 
@@ -254,6 +258,247 @@ describe("AgentOrchestrator", () => {
     await expect(
       orchestrator.handleTurn({ message: "Hola", sessionId: "sess-none" })
     ).rejects.toBeInstanceOf(AllProvidersFailedError);
+    sessionStore.destroy();
+  });
+
+  it("ejecuta turno con consultar_catalogo_db en 2 pasos y preserva sources", async () => {
+    const sessionStore = new SessionStore();
+    const catalogClient = {
+      query: vi.fn(async () => ({
+        action: "buscar",
+        totalCoincidencias: 1,
+        mostrados: 1,
+        productos: [
+          {
+            id: "sofa-patagonia",
+            titulo: "Sofá Patagonia",
+            precio: 450000,
+            moneda: "ARS",
+            stock: 4,
+            disponible: true,
+          },
+        ],
+        sources: [
+          {
+            source: "catalogo-db",
+            source_type: "unknown",
+            page: null,
+            title: "Catálogo en vivo Hermanos Jota",
+          },
+        ],
+      })),
+    };
+    const registry = new ToolRegistry().register(createCatalogTool(catalogClient));
+
+    const model = new MockLanguageModelV4({
+      doGenerate: [
+        {
+          content: [
+            {
+              type: "tool-call",
+              toolCallId: "cat-1",
+              toolName: CATALOG_TOOL_NAME,
+              input: JSON.stringify({ query: "sofá patagonia" }),
+            },
+          ],
+          finishReason: { unified: "tool-calls", raw: undefined },
+          usage: USAGE,
+          warnings: [],
+        },
+        {
+          content: [
+            {
+              type: "text",
+              text: "El Sofá Patagonia cuesta $450.000 y tiene 4 unidades en stock.",
+            },
+          ],
+          finishReason: { unified: "stop", raw: undefined },
+          usage: USAGE,
+          warnings: [],
+        },
+      ],
+    });
+
+    const orchestrator = new AgentOrchestrator({
+      modelCandidates: [{ name: "groq", model }],
+      toolRegistry: registry,
+      sessionStore,
+      maxSteps: 4,
+    });
+
+    const result = await orchestrator.handleTurn({
+      message: "¿Cuánto sale el Sofá Patagonia?",
+      sessionId: "sess-cat-1",
+    });
+
+    expect(catalogClient.query).toHaveBeenCalledTimes(1);
+    expect(result.reply).toBe(
+      "El Sofá Patagonia cuesta $450.000 y tiene 4 unidades en stock."
+    );
+    expect(result.meta.toolsUsed).toEqual([CATALOG_TOOL_NAME]);
+    expect(result.sources).toEqual([
+      {
+        source: "catalogo-db",
+        source_type: "unknown",
+        page: null,
+        title: "Catálogo en vivo Hermanos Jota",
+      },
+    ]);
+    sessionStore.destroy();
+  });
+
+  it("no corta prematuramente en paso 2 cuando consultar_catalogo_db precede a consultar_conocimiento_rag", async () => {
+    const sessionStore = new SessionStore();
+    const catalogClient = {
+      query: vi.fn(async () => ({
+        action: "buscar",
+        productos: [{ id: "escritorio-costa", titulo: "Escritorio Costa", precio: 185000, stock: 7 }],
+        sources: [{ source: "catalogo-db", source_type: "unknown", page: null, title: "Catálogo en vivo Hermanos Jota" }],
+      })),
+    };
+    const ragClient = {
+      query: vi.fn(async () => ({
+        response: "Limpiar con paño seco y aceite de lino.",
+        sources: [{ source: "cuidados.md", source_type: "markdown", page: null, title: "Guía de cuidados" }],
+        providerUsed: "groq",
+      })),
+    };
+
+    const registry = new ToolRegistry()
+      .register(createCatalogTool(catalogClient))
+      .register(createRagTool(ragClient));
+
+    const multiStepModel = new MockLanguageModelV4({
+      doGenerate: [
+        {
+          content: [
+            {
+              type: "tool-call",
+              toolCallId: "step1-cat",
+              toolName: CATALOG_TOOL_NAME,
+              input: JSON.stringify({ query: "escritorio costa" }),
+            },
+          ],
+          finishReason: { unified: "tool-calls", raw: undefined },
+          usage: USAGE,
+          warnings: [],
+        },
+        {
+          content: [
+            {
+              type: "tool-call",
+              toolCallId: "step2-rag",
+              toolName: RAG_TOOL_NAME,
+              input: JSON.stringify({ question: "como cuidar madera" }),
+            },
+          ],
+          finishReason: { unified: "tool-calls", raw: undefined },
+          usage: USAGE,
+          warnings: [],
+        },
+        {
+          content: [
+            {
+              type: "text",
+              text: "El Escritorio Costa sale $185.000 (7 en stock). Para cuidarlo usá paño seco y aceite de lino.",
+            },
+          ],
+          finishReason: { unified: "stop", raw: undefined },
+          usage: USAGE,
+          warnings: [],
+        },
+      ],
+    });
+
+    const orchestrator = new AgentOrchestrator({
+      modelCandidates: [{ name: "groq", model: multiStepModel }],
+      toolRegistry: registry,
+      sessionStore,
+      maxSteps: 4,
+    });
+
+    const result = await orchestrator.handleTurn({
+      message: "¿Cuánto sale el Escritorio Costa y cómo cuido la madera?",
+      sessionId: "sess-seq-multi",
+    });
+
+    expect(result.reply).toBe(
+      "El Escritorio Costa sale $185.000 (7 en stock). Para cuidarlo usá paño seco y aceite de lino."
+    );
+    expect(result.meta.toolsUsed).toEqual([CATALOG_TOOL_NAME, RAG_TOOL_NAME]);
+    expect(result.sources).toHaveLength(2);
+    sessionStore.destroy();
+  });
+
+  it("propaga CatalogError sin hacer fallback a Gemini ni guardar el turno en sesión", async () => {
+    const sessionStore = new SessionStore();
+    const catalogClient = {
+      query: vi.fn(async () => {
+        throw new CatalogError("Backend caído", {
+          statusCode: 503,
+          code: "SERVICE_UNAVAILABLE",
+        });
+      }),
+    };
+    const registry = new ToolRegistry().register(createCatalogTool(catalogClient));
+
+    const primaryModel = new MockLanguageModelV4({
+      doGenerate: async ({ prompt }) => {
+        const lastRole = prompt[prompt.length - 1]?.role;
+        if (lastRole === "tool") {
+          return {
+            content: [{ type: "text", text: "Error manejado" }],
+            finishReason: { unified: "stop", raw: undefined },
+            usage: USAGE,
+            warnings: [],
+          };
+        }
+        return {
+          content: [
+            {
+              type: "tool-call",
+              toolCallId: "cat-err",
+              toolName: CATALOG_TOOL_NAME,
+              input: JSON.stringify({ soloMasVendidos: true }),
+            },
+          ],
+          finishReason: { unified: "tool-calls", raw: undefined },
+          usage: USAGE,
+          warnings: [],
+        };
+      },
+    });
+    const backupModel = new MockLanguageModelV4({
+      doGenerate: async () => ({
+        content: [{ type: "text", text: "No debería ejecutarse" }],
+        finishReason: { unified: "stop", raw: undefined },
+        usage: USAGE,
+        warnings: [],
+      }),
+    });
+
+    const orchestrator = new AgentOrchestrator({
+      modelCandidates: [
+        { name: "groq", model: primaryModel },
+        { name: "gemini", model: backupModel },
+      ],
+      toolRegistry: registry,
+      sessionStore,
+    });
+
+    await expect(
+      orchestrator.handleTurn({
+        message: "¿Cuáles son los más vendidos?",
+        sessionId: "sess-cat-err",
+      })
+    ).rejects.toMatchObject({
+      name: "CatalogError",
+      statusCode: 503,
+      code: "SERVICE_UNAVAILABLE",
+    });
+
+    expect(backupModel.doGenerateCalls).toHaveLength(0);
+    expect(sessionStore.getHistory("sess-cat-err")).toEqual([]);
     sessionStore.destroy();
   });
 });
