@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Documento en estado de propuesta:** Este plan es una propuesta de diseño inicial de alto nivel y está **sujeto a cambios** antes y durante su implementación.
 
-**Estado:** En progreso (Fases 1 y 2 completadas)  
+**Estado:** En progreso (Fases 1, 2 y 3 completadas)  
 **Fecha:** 2026-12-07  
 **Última actualización:** 2026-12-08  
 **Alcance:** Sitio web Hermanos Jota, nuevo microservicio Agente y API de [ChatBot-RAG](https://github.com/marianoInsa/ChatBot-RAG)
@@ -106,6 +106,12 @@ El diseño del componente en React sigue lineamientos de **Modern Web Guidance**
 - **Persistencia acotada:** El historial visible y el identificador de sesión se guardan en el almacenamiento de sesión de la pestaña del navegador para sobrevivir a la navegación entre rutas y recargas, eliminándose automáticamente al cerrar la pestaña.
 - **Protección contra abuso:** Limitación de tamaño de mensajes y control de frecuencia de peticiones tanto en el Agente como en `ChatBot-RAG`.
 
+### Estado de implementación (Fase 3)
+
+- **Widget React (`HermanosJota/client/`):** Componentes y utilidades `ChatWidget.js`, `ChatWidget.css`, `chatAgentService.js`, `chatStorage.js` y `AGENTE_BASE_URL` (`/agente` por defecto) en `config/api.js`, montado en `App.js`.
+- **Accesibilidad, UX y seguridad:** Panel no modal `<dialog popover="manual">` con foco automático y cierre por `Escape`, precalentamiento único al abrir, chips iniciales, botón "Nueva conversación", copiar respuesta con región viva externa, cancelación con `AbortController`, aviso de arranque en frío (>4s), reintento/enlace a `/contacto`, manejo seguro de IME, renderizado en texto plano y fuentes HTTP/HTTPS sanitizadas en `<details>`.
+- **Verificación:** 14 suites (46 tests en total, incluidos 9 tests de componente y accesibilidad en `ChatWidget.test.js`) y build de producción estricto (`CI=true`) aprobados sin advertencias.
+
 ---
 
 ## 6. Integración Operativa y Estrategia de Validación
@@ -126,6 +132,6 @@ El diseño del componente en React sigue lineamientos de **Modern Web Guidance**
 | :------------------ | :-------------------- | :------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Fase 1**          | `ChatBot-RAG`         | Completada ([PR #15](https://github.com/marianoInsa/ChatBot-RAG/pull/15))              | Autenticación entre servicios, conmutación automática Groq → Gemini, historial opcional, ejecución no bloqueante, limitación de tasa, secretos en infraestructura y pruebas.             |
 | **Fase 2**          | `HermanosJota/agente` | Completada (`HermanosJota/agente/`)                                                    | Microservicio Node.js con Vercel AI SDK v7 + Zod + Express 5 (`orquestador/`, `modelo/`, `base-de-conocimiento/`, `memoria/`, `tools/`), endpoints `/agente/*`, `Dockerfile` y 28 pruebas Vitest/Supertest. |
-| **Fase 3**          | `HermanosJota/client` | Pendiente                                                                              | Widget flotante accesible en React, estilos claro/oscuro, persistencia en sesión de pestaña, controles de UX y pruebas unitarias.                                                        |
+| **Fase 3**          | `HermanosJota/client` | Completada (`HermanosJota/client/`)                                                    | Widget flotante accesible en React, estilos claro/oscuro, persistencia en sesión de pestaña, controles de UX y pruebas unitarias.                                                        |
 | **Fase 4**          | Infraestructura y E2E | Pendiente                                                                              | Proxy inverso en servidor web, compose local y CI, plantilla de infraestructura en la nube, pipeline CI/CD y suite E2E en navegador.                                                     |
 | **Fase 5 (Futura)** | Evolución del Agente  | Planificada                                                                            | Incorporación progresiva de nuevas herramientas en `tools/` (gestión de carrito, consulta de stock en vivo, búsqueda web) sobre el registro ya establecido.                              |
