@@ -109,7 +109,7 @@ El diseño del componente en React sigue lineamientos de **Modern Web Guidance**
 ### Estado de implementación (Fase 3)
 
 - **Widget React (`HermanosJota/client/`):** Componentes y utilidades `ChatWidget.js`, `ChatWidget.css`, `chatAgentService.js`, `chatStorage.js` y `AGENTE_BASE_URL` (`/agente` por defecto) en `config/api.js`, montado en `App.js`.
-- **Accesibilidad, UX y seguridad:** Panel no modal `<dialog popover="manual">` con foco automático y cierre por `Escape`, precalentamiento único al abrir, chips iniciales, botón "Nueva conversación", copiar respuesta con región viva externa, cancelación con `AbortController`, aviso de arranque en frío (>4s), reintento/enlace a `/contacto`, manejo seguro de IME, renderizado en texto plano y fuentes HTTP/HTTPS sanitizadas en `<details>`.
+- **Accesibilidad, UX y seguridad:** Panel no modal `<dialog popover="manual">` sin oscurecer la pantalla, foco automático, cierre por botón `"Cerrar"` o `Escape`, precalentamiento único al abrir, chips iniciales, encabezado compacto con botón `+` ("Nueva conversación"), avatares y timestamps, cancelación con `AbortController`, aviso de arranque en frío (>4s), reintento/enlace a `/contacto`, manejo seguro de IME, límite de 500 caracteres, renderizado en texto plano y fuentes HTTP/HTTPS sanitizadas en `<details>`.
 - **Verificación:** 14 suites (46 tests en total, incluidos 9 tests de componente y accesibilidad en `ChatWidget.test.js`) y build de producción estricto (`CI=true`) aprobados sin advertencias.
 
 ---
