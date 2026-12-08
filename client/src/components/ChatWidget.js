@@ -14,12 +14,24 @@ import {
 } from "../utils/chatStorage";
 import "../styles/ChatWidget.css";
 
-const MAX_MESSAGE_LENGTH = 1000;
+const MAX_MESSAGE_LENGTH = 500;
 const COLD_START_NOTICE_MS = 4000;
-const COPY_FEEDBACK_MS = 2000;
 
 function createLocalMessageId() {
   return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function formatMessageTime(isoTimestamp) {
+  if (!isoTimestamp) {
+    return "";
+  }
+  const date = new Date(isoTimestamp);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${hours}:${minutes}`;
 }
 
 function ChatWidget() {
@@ -31,6 +43,7 @@ function ChatWidget() {
   if (initialSession.current === null) {
     initialSession.current = loadChatSession();
   }
+  const welcomeTimestampRef = useRef(new Date().toISOString());
 
   const [isOpen, setIsOpen] = useState(false);
   const [sessionId, setSessionId] = useState(initialSession.current.sessionId);
@@ -39,7 +52,6 @@ function ChatWidget() {
   const [isLoading, setIsLoading] = useState(false);
   const [isColdStartSlow, setIsColdStartSlow] = useState(false);
   const [errorState, setErrorState] = useState(null);
-  const [copyFeedback, setCopyFeedback] = useState({});
 
   const launcherRef = useRef(null);
   const dialogRef = useRef(null);
@@ -47,8 +59,6 @@ function ChatWidget() {
   const logRef = useRef(null);
   const abortControllerRef = useRef(null);
   const coldStartTimerRef = useRef(null);
-  const copyTimersRef = useRef(new Map());
-  const lastCopyAnnouncementRef = useRef("");
   const hasWarmedUpRef = useRef(false);
   const isNearBottomRef = useRef(true);
   const wasOpenRef = useRef(false);
@@ -125,16 +135,11 @@ function ChatWidget() {
   }, [isOpen, messages.length, isLoading]);
 
   useEffect(() => {
-    const timersMap = copyTimersRef.current;
     return () => {
       abortControllerRef.current?.abort();
       if (coldStartTimerRef.current) {
         clearTimeout(coldStartTimerRef.current);
       }
-      for (const timer of timersMap.values()) {
-        clearTimeout(timer);
-      }
-      timersMap.clear();
     };
   }, []);
 
@@ -189,6 +194,7 @@ function ChatWidget() {
       id: createLocalMessageId(),
       role: "user",
       content: cleanText,
+      timestamp: new Date().toISOString(),
     };
 
     const nextMessagesWithUser = [...messages, userMessage];
@@ -217,6 +223,7 @@ function ChatWidget() {
         role: "assistant",
         content: data.reply,
         sources: data.sources,
+        timestamp: new Date().toISOString(),
       };
 
       const nextMessages = [...nextMessagesWithUser, assistantMessage];
@@ -285,54 +292,17 @@ function ChatWidget() {
 
     const prevSessionId = sessionId;
     clearStoredChatSession();
+    welcomeTimestampRef.current = new Date().toISOString();
     setSessionId(null);
     setMessages([]);
     setDraft("");
     setErrorState(null);
     setIsLoading(false);
-    setCopyFeedback({});
     clearChatSession(prevSessionId);
     inputRef.current?.focus();
   };
 
-  const handleCopyMessage = async (msgId, text) => {
-    let ok = false;
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        await navigator.clipboard.writeText(text);
-        ok = true;
-      }
-    } catch {
-      ok = false;
-    }
-
-    let statusText = ok ? "Copiado" : "No se pudo copiar";
-    if (statusText === lastCopyAnnouncementRef.current) {
-      statusText += "\u00A0";
-    }
-    lastCopyAnnouncementRef.current = statusText;
-
-    const existingTimer = copyTimersRef.current.get(msgId);
-    if (existingTimer) {
-      clearTimeout(existingTimer);
-    }
-
-    setCopyFeedback((prev) => ({
-      ...prev,
-      [msgId]: { ok, text: statusText },
-    }));
-
-    const timer = setTimeout(() => {
-      copyTimersRef.current.delete(msgId);
-      setCopyFeedback((prev) => {
-        const next = { ...prev };
-        delete next[msgId];
-        return next;
-      });
-    }, COPY_FEEDBACK_MS);
-
-    copyTimersRef.current.set(msgId, timer);
-  };
+  const welcomeTime = formatMessageTime(welcomeTimestampRef.current);
 
   return (
     <>
@@ -340,6 +310,7 @@ function ChatWidget() {
         ref={launcherRef}
         type="button"
         className="chat-widget-launcher"
+        data-open={isOpen ? "true" : undefined}
         aria-expanded={isOpen}
         aria-controls={dialogId}
         aria-label={
@@ -349,21 +320,41 @@ function ChatWidget() {
         }
         onClick={toggleChat}
       >
-        <svg
-          className="chat-widget-launcher-icon"
-          viewBox="0 0 24 24"
-          width="24"
-          height="24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-        <span className="chat-widget-launcher-label">Asistente</span>
+        {isOpen ? (
+          <svg
+            className="chat-widget-launcher-icon"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        ) : (
+          <svg
+            className="chat-widget-launcher-icon"
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        )}
+        <span className="chat-widget-launcher-label">
+          {isOpen ? "Cerrar" : "Asistente"}
+        </span>
       </button>
 
       <dialog
@@ -375,30 +366,31 @@ function ChatWidget() {
         data-open={isOpen ? "true" : undefined}
       >
         <header className="chat-widget-header">
-          <div className="chat-widget-title-group">
-            <h2 id={titleId} className="chat-widget-title">
-              Asistente Hermanos Jota
-            </h2>
-            <p className="chat-widget-subtitle">Consultas sobre catálogo y envíos</p>
-          </div>
-          <div className="chat-widget-header-actions">
-            <button
-              type="button"
-              className="chat-widget-action-btn"
-              onClick={handleNewConversation}
-              title="Iniciar nueva conversación"
+          <h2 id={titleId} className="chat-widget-title">
+            Asistente Hermanos Jota
+          </h2>
+          <button
+            type="button"
+            className="chat-widget-action-btn"
+            onClick={handleNewConversation}
+            aria-label="Nueva conversación"
+            title="Nueva conversación"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              Nueva conversación
-            </button>
-            <button
-              type="button"
-              className="chat-widget-close-btn"
-              aria-label="Cerrar asistente virtual"
-              onClick={closeChat}
-            >
-              ×
-            </button>
-          </div>
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
         </header>
 
         <div
@@ -410,8 +402,18 @@ function ChatWidget() {
           className="chat-widget-log"
           onScroll={handleLogScroll}
         >
-          <div className="chat-msg chat-msg-assistant">
-            <p className="chat-msg-text">{DEFAULT_WELCOME_MESSAGE}</p>
+          <div className="chat-msg-row chat-msg-row-assistant">
+            <span className="chat-avatar chat-avatar-assistant" aria-hidden="true">
+              HJ
+            </span>
+            <div className="chat-msg chat-msg-assistant">
+              <p className="chat-msg-text">{DEFAULT_WELCOME_MESSAGE}</p>
+              {welcomeTime && (
+                <time className="chat-msg-time" dateTime={welcomeTimestampRef.current}>
+                  {welcomeTime}
+                </time>
+              )}
+            </div>
           </div>
 
           {showChips && (
@@ -430,40 +432,36 @@ function ChatWidget() {
           )}
 
           {messages.map((msg) => {
-            const feedback = copyFeedback[msg.id];
+            const msgTime = formatMessageTime(msg.timestamp);
+            const isUser = msg.role === "user";
+
             return (
               <div
                 key={msg.id}
-                className={`chat-msg ${
-                  msg.role === "user" ? "chat-msg-user" : "chat-msg-assistant"
+                className={`chat-msg-row ${
+                  isUser ? "chat-msg-row-user" : "chat-msg-row-assistant"
                 }`}
               >
-                <p className="chat-msg-text">{msg.content}</p>
+                {!isUser && (
+                  <span className="chat-avatar chat-avatar-assistant" aria-hidden="true">
+                    HJ
+                  </span>
+                )}
 
-                {msg.role === "assistant" && (
-                  <div className="chat-msg-footer">
-                    <span className="chat-copy-wrapper">
-                      <button
-                        type="button"
-                        className="chat-copy-btn"
-                        aria-label="Copiar respuesta del asistente"
-                        data-copied={feedback?.ok ? "true" : undefined}
-                        data-failed={feedback && !feedback.ok ? "true" : undefined}
-                        onClick={() => handleCopyMessage(msg.id, msg.content)}
-                      >
-                        {feedback?.ok ? "Copiado" : "Copiar"}
-                      </button>
-                      <span
-                        className={`chat-copy-status${
-                          feedback ? " is-visible" : ""
-                        }`}
-                        role="status"
-                      >
-                        {feedback?.text || ""}
-                      </span>
-                    </span>
+                <div
+                  className={`chat-msg ${
+                    isUser ? "chat-msg-user" : "chat-msg-assistant"
+                  }`}
+                >
+                  <p className="chat-msg-text">{msg.content}</p>
+                  {msgTime && (
+                    <time className="chat-msg-time" dateTime={msg.timestamp}>
+                      {msgTime}
+                    </time>
+                  )}
 
-                    {Array.isArray(msg.sources) && msg.sources.length > 0 && (
+                  {!isUser && Array.isArray(msg.sources) && msg.sources.length > 0 && (
+                    <div className="chat-msg-footer">
                       <details className="chat-sources">
                         <summary>Fuentes ({msg.sources.length})</summary>
                         <ul className="chat-sources-list">
@@ -487,8 +485,26 @@ function ChatWidget() {
                           ))}
                         </ul>
                       </details>
-                    )}
-                  </div>
+                    </div>
+                  )}
+                </div>
+
+                {isUser && (
+                  <span className="chat-avatar chat-avatar-user" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                  </span>
                 )}
               </div>
             );
@@ -540,29 +556,47 @@ function ChatWidget() {
           <label htmlFor={inputId} className="visually-hidden">
             Escribí tu consulta
           </label>
-          <textarea
-            id={inputId}
-            ref={inputRef}
-            className="chat-widget-input"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={handleTextareaKeyDown}
-            placeholder="Escribí tu consulta..."
-            maxLength={MAX_MESSAGE_LENGTH}
-            rows={2}
-          />
-          <div className="chat-widget-form-footer">
-            <span className="chat-char-counter" aria-live="off">
-              {charCount}/{MAX_MESSAGE_LENGTH}
-            </span>
+          <div className="chat-widget-input-row">
+            <textarea
+              id={inputId}
+              ref={inputRef}
+              className="chat-widget-input"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={handleTextareaKeyDown}
+              placeholder="Escribí tu consulta..."
+              maxLength={MAX_MESSAGE_LENGTH}
+              rows={1}
+            />
             <button
               type="submit"
               className="chat-send-btn"
               disabled={!canSend}
+              aria-label="Enviar consulta"
+              title="Enviar"
             >
-              Enviar
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
             </button>
           </div>
+          <span
+            className={`chat-char-counter${charCount >= 450 ? " is-near-limit" : ""}`}
+            aria-live="off"
+          >
+            {charCount}/{MAX_MESSAGE_LENGTH}
+          </span>
         </form>
       </dialog>
     </>

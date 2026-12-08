@@ -1,7 +1,7 @@
 import { AGENTE_BASE_URL } from "../config/api";
 
 export const DEFAULT_WELCOME_MESSAGE =
-  "¡Hola! Soy el asistente virtual de Hermanos Jota. Podés consultarme sobre nuestro catálogo de muebles, materiales, cuidados de la madera, envíos, devoluciones o horarios del showroom.";
+  "Hola! Soy el asistente virtual de Hermanos Jota. Estoy aquí para ayudarte en lo que necesites.";
 
 export const DEFAULT_SUGGESTIONS = [
   "¿Qué muebles tienen disponibles en el catálogo?",

@@ -24,6 +24,10 @@ export function loadChatSession() {
               (msg.role === "user" || msg.role === "assistant") &&
               typeof msg.content === "string"
           )
+          .map((msg) => ({
+            ...msg,
+            ...(typeof msg.timestamp === "string" ? { timestamp: msg.timestamp } : {}),
+          }))
           .slice(-MAX_STORED_MESSAGES)
       : [];
 
