@@ -13,6 +13,14 @@ function parsePositiveInt(raw, fallback) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+function parseNonNegativeInt(raw, fallback) {
+  if (raw === undefined || raw === null || raw === "") {
+    return fallback;
+  }
+  const parsed = Number.parseInt(String(raw), 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
 function parseBoolean(raw, fallback) {
   if (raw === undefined || raw === null || raw === "") {
     return fallback;
@@ -79,6 +87,20 @@ export function loadConfig(env = process.env) {
       ? explicitRagMock
       : modelProvider === "mock" && ragApiUrl === "";
 
+  const backendApiUrl = String(env.BACKEND_API_URL || "")
+    .trim()
+    .replace(/\/+$/, "");
+
+  const explicitCatalogMock =
+    env.CATALOG_MOCK_MODE !== undefined && env.CATALOG_MOCK_MODE !== ""
+      ? parseBoolean(env.CATALOG_MOCK_MODE, false)
+      : undefined;
+
+  const catalogMockMode =
+    explicitCatalogMock !== undefined
+      ? explicitCatalogMock
+      : modelProvider === "mock" && backendApiUrl === "";
+
   const geminiApiKey = String(
     env.GEMINI_API_KEY ||
       env.GOOGLE_API_KEY ||
@@ -105,11 +127,16 @@ export function loadConfig(env = process.env) {
     ragWarmupCooldownMs: parsePositiveInt(env.RAG_WARMUP_COOLDOWN_MS, 15000),
     ragMockMode,
 
+    backendApiUrl,
+    catalogTimeoutMs: parsePositiveInt(env.CATALOG_TIMEOUT_MS, 10000),
+    catalogCacheTtlMs: parseNonNegativeInt(env.CATALOG_CACHE_TTL_MS, 15000),
+    catalogMockMode,
+
     sessionTtlMs: parsePositiveInt(env.SESSION_TTL_MS, 1800000),
     sessionMaxMessages: parsePositiveInt(env.SESSION_MAX_MESSAGES, 10),
     sessionMaxCount: parsePositiveInt(env.SESSION_MAX_COUNT, 1000),
 
-    orchestratorMaxSteps: parsePositiveInt(env.ORCHESTRATOR_MAX_STEPS, 3),
+    orchestratorMaxSteps: parsePositiveInt(env.ORCHESTRATOR_MAX_STEPS, 4),
 
     rateLimitEnabled: parseBoolean(env.RATE_LIMIT_ENABLED, true),
     rateLimitWindowMs: parsePositiveInt(env.RATE_LIMIT_WINDOW_MS, 60000),
