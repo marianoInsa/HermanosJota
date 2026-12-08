@@ -1,7 +1,5 @@
-import { BRAND_IDENTITY } from "./identidad.js";
-
 export const WELCOME_MESSAGE =
-  `¡Hola! Soy el asistente virtual de ${BRAND_IDENTITY.name}. Podés consultarme sobre nuestro catálogo de muebles, materiales, cuidados de la madera, envíos, devoluciones o horarios del showroom.`;
+  "Hola! Soy el asistente virtual de Hermanos Jota. Estoy aquí para ayudarte en lo que necesites.";
 
 export const INITIAL_SUGGESTIONS = Object.freeze([
   "¿Qué muebles tienen disponibles en el catálogo?",

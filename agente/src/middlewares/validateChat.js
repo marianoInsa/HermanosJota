@@ -8,7 +8,7 @@ export const chatRequestSchema = z.object({
     .string({ error: "El mensaje debe ser un texto válido." })
     .trim()
     .min(1, "El mensaje no puede estar vacío.")
-    .max(1000, "El mensaje no puede superar los 1000 caracteres."),
+    .max(500, "El mensaje no puede superar los 500 caracteres."),
   sessionId: z
     .string()
     .regex(SESSION_ID_REGEX, "El identificador de sesión tiene formato inválido.")
