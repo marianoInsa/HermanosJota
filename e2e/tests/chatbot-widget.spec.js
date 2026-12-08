@@ -14,6 +14,7 @@ test.describe("ChatWidget & /agente proxy", () => {
 
     const warmupRes = await warmupPromise;
     expect(warmupRes.status()).toBe(200);
+    await expect(launcher).toContainText("Cerrar");
 
     const dialog = page.locator("dialog.chat-widget-panel");
     await expect(dialog).toBeVisible();
@@ -51,7 +52,7 @@ test.describe("ChatWidget & /agente proxy", () => {
     const chatPromise = page.waitForResponse(
       (res) => res.url().includes("/agente/chat") && res.request().method() === "POST"
     );
-    await page.getByRole("button", { name: "Enviar" }).click();
+    await page.getByRole("button", { name: /enviar consulta/i }).click();
     expect((await chatPromise).status()).toBe(200);
 
     await page.locator('.header-nav a[href="/productos"]').click();

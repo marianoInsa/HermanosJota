@@ -28,24 +28,49 @@ describe("ChatWidget", () => {
     jest.restoreAllMocks();
   });
 
-  test("abre y cierra el panel, mueve foco al input, cierra con Escape y ejecuta warmup una vez", async () => {
+  test("lanzador cambia entre Asistente y Cerrar, encabezado es compacto, cierra con Escape y ejecuta warmup una vez", async () => {
     global.fetch.mockResolvedValue({
       ok: true,
       json: async () => ({ status: "ready" }),
     });
 
-    renderWidget();
+    const { container } = renderWidget();
 
     const launcher = screen.getByRole("button", {
       name: /abrir asistente virtual/i,
     });
     expect(launcher).toHaveAttribute("aria-expanded", "false");
+    expect(launcher).toHaveTextContent("Asistente");
 
     fireEvent.click(launcher);
 
     const textarea = screen.getByLabelText("Escribí tu consulta");
     expect(launcher).toHaveAttribute("aria-expanded", "true");
+    expect(launcher).toHaveTextContent("Cerrar");
     expect(document.activeElement).toBe(textarea);
+
+    // Encabezado compacto: solo título + botón Nueva conversación (sin subtítulo ni cruz)
+    expect(
+      screen.getByRole("heading", { name: "Asistente Hermanos Jota" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/consultas sobre catálogo y envíos/i)
+    ).not.toBeInTheDocument();
+    expect(
+      container.querySelector(".chat-widget-close-btn")
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Nueva conversación" })
+    ).toBeInTheDocument();
+
+    // Mensaje inicial corto y timestamp
+    expect(
+      screen.getByText(
+        "Hola! Soy el asistente virtual de Hermanos Jota. Estoy aquí para ayudarte en lo que necesites."
+      )
+    ).toBeInTheDocument();
+    expect(container.querySelector(".chat-avatar-assistant")).toBeInTheDocument();
+    expect(container.querySelector(".chat-msg-time")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
@@ -54,16 +79,21 @@ describe("ChatWidget", () => {
       );
     });
 
+    // Cerrar tocando nuevamente el botón lanzador ("Cerrar")
+    fireEvent.click(launcher);
+    expect(launcher).toHaveAttribute("aria-expanded", "false");
+    expect(launcher).toHaveTextContent("Asistente");
+
+    // Reabrir no vuelve a disparar warmup en la misma pestaña, y Escape cierra
+    fireEvent.click(launcher);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+
     fireEvent.keyDown(window, { key: "Escape" });
     expect(launcher).toHaveAttribute("aria-expanded", "false");
     expect(document.activeElement).toBe(launcher);
-
-    // Reabrir no vuelve a disparar warmup en la misma pestaña
-    fireEvent.click(launcher);
-    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
-  test("muestra chips iniciales, envía consulta, renderiza texto plano sin XSS y oculta chips", async () => {
+  test("muestra chips iniciales, envía consulta, renderiza avatares/timestamps y texto plano sin XSS", async () => {
     global.fetch
       .mockResolvedValueOnce({
         ok: true,
@@ -93,7 +123,10 @@ describe("ChatWidget", () => {
       ).toBeInTheDocument();
     });
 
-    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".chat-avatar-user")).toBeInTheDocument();
+    expect(container.querySelectorAll(".chat-avatar-assistant")).toHaveLength(2);
+    expect(container.querySelectorAll("time.chat-msg-time")).toHaveLength(3);
+    expect(container.querySelector(".chat-msg img")).toBeNull();
     expect(
       screen.queryByRole("button", { name: /qué muebles tienen disponibles/i })
     ).not.toBeInTheDocument();
@@ -133,7 +166,7 @@ describe("ChatWidget", () => {
 
     const textarea = screen.getByLabelText("Escribí tu consulta");
     fireEvent.change(textarea, { target: { value: "botón de arrepentimiento" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    fireEvent.click(screen.getByRole("button", { name: /enviar consulta/i }));
 
     await waitFor(() => {
       expect(screen.getByText("Fuentes (2)")).toBeInTheDocument();
@@ -167,13 +200,12 @@ describe("ChatWidget", () => {
 
     const textarea = screen.getByLabelText("Escribí tu consulta");
     fireEvent.change(textarea, { target: { value: "Hola" } });
-    expect(screen.getByText("4/1000")).toBeInTheDocument();
+    expect(textarea).toHaveAttribute("maxLength", "500");
+    expect(screen.getByText("4/500")).toBeInTheDocument();
 
-    // Shift+Enter no envía
     fireEvent.keyDown(textarea, { key: "Enter", shiftKey: true });
     expect(global.fetch).toHaveBeenCalledTimes(1);
 
-    // Enter durante IME no envía
     fireEvent.keyDown(textarea, {
       key: "Enter",
       keyCode: 229,
@@ -181,7 +213,6 @@ describe("ChatWidget", () => {
     });
     expect(global.fetch).toHaveBeenCalledTimes(1);
 
-    // Enter normal envía
     fireEvent.keyDown(textarea, { key: "Enter" });
     await waitFor(() => {
       expect(screen.getByText("Respuesta recibida.")).toBeInTheDocument();
@@ -239,7 +270,7 @@ describe("ChatWidget", () => {
 
     const textarea = screen.getByLabelText("Escribí tu consulta");
     fireEvent.change(textarea, { target: { value: "¿Tienen stock?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    fireEvent.click(screen.getByRole("button", { name: /enviar consulta/i }));
 
     const cancelBtn = await screen.findByRole("button", { name: "Cancelar" });
     fireEvent.click(cancelBtn);
@@ -269,7 +300,7 @@ describe("ChatWidget", () => {
 
     const textarea = screen.getByLabelText("Escribí tu consulta");
     fireEvent.change(textarea, { target: { value: "Hola" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    fireEvent.click(screen.getByRole("button", { name: /enviar consulta/i }));
 
     expect(
       screen.getByText("Consultando información...")
@@ -321,7 +352,7 @@ describe("ChatWidget", () => {
 
     const textarea = screen.getByLabelText("Escribí tu consulta");
     fireEvent.change(textarea, { target: { value: "¿Hacen envíos?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    fireEvent.click(screen.getByRole("button", { name: /enviar consulta/i }));
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(
@@ -339,13 +370,13 @@ describe("ChatWidget", () => {
     });
   });
 
-  test("copia respuesta del asistente al portapapeles sin deshabilitar el botón", async () => {
+  test("no renderiza botón de copiar en mensajes del asistente", () => {
     window.sessionStorage.setItem(
       "hermanosjota.chat.v1",
       JSON.stringify({
-        sessionId: "sess-copy-1",
+        sessionId: "sess-no-copy-1",
         messages: [
-          { id: "m1", role: "assistant", content: "Texto a copiar", sources: [] },
+          { id: "m1", role: "assistant", content: "Respuesta de prueba", sources: [] },
         ],
       })
     );
@@ -354,15 +385,9 @@ describe("ChatWidget", () => {
     renderWidget();
     fireEvent.click(screen.getByRole("button", { name: /abrir asistente virtual/i }));
 
-    const copyBtn = screen.getByRole("button", {
-      name: /copiar respuesta del asistente/i,
-    });
-    await act(async () => {
-      fireEvent.click(copyBtn);
-    });
-
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith("Texto a copiar");
-    expect(copyBtn).not.toBeDisabled();
-    expect(copyBtn.nextElementSibling).toHaveTextContent("Copiado");
+    expect(screen.getByText("Respuesta de prueba")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /copiar/i })
+    ).not.toBeInTheDocument();
   });
 });
