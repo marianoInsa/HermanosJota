@@ -167,10 +167,34 @@ jobs:
           JWT_SECRET: ci-integration-jwt-secret
         run: npm run test:regression
 
+  agente-ci:
+    name: Agente Unit & Integration Tests
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.image_tag == '' }}
+    defaults:
+      run:
+        working-directory: agente
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agente/package-lock.json
+
+      - name: Install agente dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run agente tests with coverage
+        run: npm run test:coverage
+
   e2e-regression:
     name: Docker Compose CI & Playwright E2E
     runs-on: ubuntu-latest
-    needs: [semgrep, client-ci, backend-unit, backend-integration]
+    needs: [semgrep, client-ci, backend-unit, backend-integration, agente-ci]
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.image_tag == '' }}
     steps:
       - name: Checkout repository
@@ -189,6 +213,16 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
+      - name: Build and load agente production image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./agente
+          target: prod
+          load: true
+          tags: hermanosjota-agente:ci
+          cache-from: type=gha,scope=agente
+          cache-to: type=gha,mode=max,scope=agente
+
       - name: Build and load client production image
         uses: docker/build-push-action@v6
         with:
@@ -203,7 +237,8 @@ jobs:
         run: |
           docker compose -f docker-compose.ci.yml up -d --no-build
           for i in $(seq 1 60); do
-            if curl -fsS http://localhost:8080/health >/dev/null; then
+            if curl -fsS http://localhost:8080/health >/dev/null && \
+               curl -fsS http://localhost:8080/agente/health >/dev/null; then
               echo "Stack is healthy"
               exit 0
             fi
@@ -318,6 +353,20 @@ jobs:
           cache-from: type=gha,scope=client
           cache-to: type=gha,mode=max,scope=client
 
+      - name: Build and push agente image to GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: ./agente
+          target: prod
+          push: true
+          tags: |
+            ghcr.io/marianoinsa/hermanosjota-agente:sha-${{ steps.meta.outputs.short_sha }}
+            ghcr.io/marianoinsa/hermanosjota-agente:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/marianoInsa/HermanosJota
+          cache-from: type=gha,scope=agente
+          cache-to: type=gha,mode=max,scope=agente
+
   deploy-azure:
     name: Deploy to Azure (Production)
     runs-on: ubuntu-latest
@@ -337,6 +386,7 @@ jobs:
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       AZURE_BACKEND_APP: ${{ vars.AZURE_BACKEND_APP }}
       AZURE_CLIENT_APP: ${{ vars.AZURE_CLIENT_APP }}
+      AZURE_AGENTE_APP: ${{ vars.AZURE_AGENTE_APP }}
     steps:
       - name: Resolve and validate target image tag
         id: target
@@ -353,6 +403,7 @@ jobs:
           echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
           echo "backend_image=ghcr.io/marianoinsa/hermanosjota-backend:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
           echo "client_image=ghcr.io/marianoinsa/hermanosjota-client:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "agente_image=ghcr.io/marianoinsa/hermanosjota-agente:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Azure Login (OIDC)
         uses: azure/login@v2
@@ -369,12 +420,17 @@ jobs:
           PREV_BACKEND_IMAGE="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_BACKEND_APP" --query "properties.template.containers[0].image" -o tsv)"
           PREV_CLIENT_IMAGE="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CLIENT_APP" --query "properties.template.containers[0].image" -o tsv)"
           CLIENT_FQDN="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CLIENT_APP" --query "properties.configuration.ingress.fqdn" -o tsv)"
+          PREV_AGENTE_IMAGE=""
+          if [[ -n "${AZURE_AGENTE_APP:-}" ]]; then
+            PREV_AGENTE_IMAGE="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_AGENTE_APP" --query "properties.template.containers[0].image" -o tsv)"
+          fi
           if [[ -z "$PREV_BACKEND_IMAGE" || -z "$PREV_CLIENT_IMAGE" || -z "$CLIENT_FQDN" ]]; then
             echo "::error::Failed to read current Azure Container Apps state."
             exit 1
           fi
           echo "prev_backend_image=${PREV_BACKEND_IMAGE}" >> "$GITHUB_OUTPUT"
           echo "prev_client_image=${PREV_CLIENT_IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "prev_agente_image=${PREV_AGENTE_IMAGE}" >> "$GITHUB_OUTPUT"
           echo "client_url=https://${CLIENT_FQDN}" >> "$GITHUB_OUTPUT"
 
       - name: Rollout new images to Azure Container Apps
@@ -382,6 +438,7 @@ jobs:
         env:
           TARGET_BACKEND_IMAGE: ${{ steps.target.outputs.backend_image }}
           TARGET_CLIENT_IMAGE: ${{ steps.target.outputs.client_image }}
+          TARGET_AGENTE_IMAGE: ${{ steps.target.outputs.agente_image }}
         run: |
           set -euo pipefail
           az containerapp update \
@@ -389,6 +446,15 @@ jobs:
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --image "$TARGET_BACKEND_IMAGE" \
             --output none
+          if [[ -n "${AZURE_AGENTE_APP:-}" ]]; then
+            az containerapp update \
+              --name "$AZURE_AGENTE_APP" \
+              --resource-group "$AZURE_RESOURCE_GROUP" \
+              --image "$TARGET_AGENTE_IMAGE" \
+              --output none
+          else
+            echo "::notice::AZURE_AGENTE_APP not configured; skipping agente Container App rollout."
+          fi
           az containerapp update \
             --name "$AZURE_CLIENT_APP" \
             --resource-group "$AZURE_RESOURCE_GROUP" \
@@ -431,6 +497,10 @@ jobs:
             echo "::error::Unexpected image content-type: $IMG_TYPE"
             exit 1
           fi
+          if [[ -n "${AZURE_AGENTE_APP:-}" ]]; then
+            AGENTE_HEALTH="$(curl -fsS --max-time 15 "${CLIENT_URL}/agente/health")"
+            echo "$AGENTE_HEALTH" | jq -e '.status == "ok"' >/dev/null
+          fi
           echo "All post-deploy HTTPS smoke checks passed."
 
       - name: Automatic rollback on failure
@@ -443,15 +513,23 @@ jobs:
         env:
           PREV_BACKEND_IMAGE: ${{ steps.prev.outputs.prev_backend_image }}
           PREV_CLIENT_IMAGE: ${{ steps.prev.outputs.prev_client_image }}
+          PREV_AGENTE_IMAGE: ${{ steps.prev.outputs.prev_agente_image }}
           CLIENT_URL: ${{ steps.prev.outputs.client_url }}
         run: |
           set -euo pipefail
-          echo "::warning::Rolling back to previous images: backend=${PREV_BACKEND_IMAGE}, client=${PREV_CLIENT_IMAGE}"
+          echo "::warning::Rolling back to previous images: backend=${PREV_BACKEND_IMAGE}, client=${PREV_CLIENT_IMAGE}, agente=${PREV_AGENTE_IMAGE:-skip}"
           az containerapp update \
             --name "$AZURE_BACKEND_APP" \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --image "$PREV_BACKEND_IMAGE" \
             --output none
+          if [[ -n "${AZURE_AGENTE_APP:-}" && -n "$PREV_AGENTE_IMAGE" ]]; then
+            az containerapp update \
+              --name "$AZURE_AGENTE_APP" \
+              --resource-group "$AZURE_RESOURCE_GROUP" \
+              --image "$PREV_AGENTE_IMAGE" \
+              --output none
+          fi
           az containerapp update \
             --name "$AZURE_CLIENT_APP" \
             --resource-group "$AZURE_RESOURCE_GROUP" \
@@ -475,6 +553,7 @@ jobs:
           IMAGE_TAG: ${{ steps.target.outputs.image_tag }}
           PREV_BACKEND_IMAGE: ${{ steps.prev.outputs.prev_backend_image }}
           PREV_CLIENT_IMAGE: ${{ steps.prev.outputs.prev_client_image }}
+          PREV_AGENTE_IMAGE: ${{ steps.prev.outputs.prev_agente_image }}
           CLIENT_URL: ${{ steps.prev.outputs.client_url }}
           ROLLOUT_OUTCOME: ${{ steps.rollout.outcome }}
           SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
@@ -486,6 +565,7 @@ jobs:
             echo "- **Client URL:** ${CLIENT_URL}"
             echo "- **Previous Backend:** \`${PREV_BACKEND_IMAGE}\`"
             echo "- **Previous Client:** \`${PREV_CLIENT_IMAGE}\`"
+            echo "- **Previous Agente:** \`${PREV_AGENTE_IMAGE:-skipped}\`"
             echo "- **Rollout:** ${ROLLOUT_OUTCOME}"
             echo "- **Smoke Test:** ${SMOKE_OUTCOME}"
             echo "- **Rollback:** ${ROLLBACK_OUTCOME:-not-triggered}"

@@ -5,6 +5,11 @@ export const API_BASE_URL =
   process.env.REACT_APP_API_URL ||
   "/api";
 
+export const AGENTE_BASE_URL =
+  runtimeEnv.REACT_APP_AGENTE_URL ||
+  process.env.REACT_APP_AGENTE_URL ||
+  "/agente";
+
 export const RECAPTCHA_SITE_KEY =
   runtimeEnv.REACT_APP_RECAPTCHA_SITE_KEY ||
   process.env.REACT_APP_RECAPTCHA_SITE_KEY ||

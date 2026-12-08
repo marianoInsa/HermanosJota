@@ -472,7 +472,7 @@ dialog:modal {
     overscroll-behavior: contain;
 }
 
-dialog::backdrop {
+dialog.modal-dialog::backdrop {
     background: rgba(0, 0, 0, 0.55);
     overflow: hidden;
     overscroll-behavior: contain;
@@ -491,7 +491,7 @@ dialog::backdrop {
         transform: translateY(0) scale(1);
     }
 
-    dialog.modal-dialog::backdrop {
+    dialog.modal-dialog.modal-dialog::backdrop {
         opacity: 0;
         transition: opacity 0.2s ease, display 0.2s ease, overlay 0.2s ease;
         transition-behavior: allow-discrete;

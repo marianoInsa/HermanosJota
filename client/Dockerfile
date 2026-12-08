@@ -27,7 +27,9 @@ COPY --from=builder --chown=101:101 /app/build /usr/share/nginx/html
 RUN touch /usr/share/nginx/html/env-config.js && chown 101:101 /usr/share/nginx/html/env-config.js
 USER 101
 ENV BACKEND_URL=http://backend:4000
+ENV AGENTE_URL=http://agente:5000
 ENV REACT_APP_API_URL=/api
+ENV REACT_APP_AGENTE_URL=/agente
 ENV REACT_APP_RECAPTCHA_SITE_KEY=
 ENV REACT_APP_CARTO_API_KEY=
 ENV NGINX_ENVSUBST_FILTER=^BACKEND_URL$

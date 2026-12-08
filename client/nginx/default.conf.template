@@ -45,6 +45,20 @@ server {
     proxy_ssl_name $backend_sni;
   }
 
+  location /agente/ {
+    proxy_pass $agente_origin;
+    proxy_http_version 1.1;
+    proxy_connect_timeout 10s;
+    proxy_send_timeout 30s;
+    proxy_read_timeout 75s;
+    proxy_set_header Host $agente_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_ssl_server_name on;
+    proxy_ssl_name $agente_sni;
+  }
+
   location / {
     try_files $uri $uri/ /index.html;
   }
