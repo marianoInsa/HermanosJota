@@ -81,7 +81,7 @@ test.describe("ChatWidget & /agente proxy", () => {
     await page.goto("/");
 
     await page.locator("button.theme-toggle").click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator("body")).toHaveAttribute("data-theme", "dark");
 
     await page.getByRole("button", { name: /abrir asistente virtual/i }).click();
     const panel = page.locator("dialog.chat-widget-panel");
