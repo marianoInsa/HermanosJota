@@ -9,7 +9,7 @@ test.describe("ChatWidget & /agente proxy", () => {
     const warmupPromise = page.waitForResponse(
       (res) => res.url().includes("/agente/warmup") && res.request().method() === "POST"
     );
-    const launcher = page.getByRole("button", { name: /abrir asistente virtual/i });
+    const launcher = page.locator("button.chat-widget-launcher");
     await launcher.click();
 
     const warmupRes = await warmupPromise;
