@@ -1,7 +1,9 @@
 FROM docker.io/library/node:22-alpine AS dev
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund \
+  && mkdir -p /app/node_modules/.cache \
+  && chown -R node:node /app/node_modules
 COPY --chown=node:node . .
 USER node
 EXPOSE 3000
