@@ -371,6 +371,10 @@ resource agenteApp 'Microsoft.App/containerApps@2024-03-01' = {
                 name: 'RAG_API_URL'
                 value: ragApiUrl
               }
+              {
+                name: 'BACKEND_API_URL'
+                value: 'https://${backendApp.properties.configuration.ingress.fqdn}'
+              }
             ],
             agenteSecretEnv
           )

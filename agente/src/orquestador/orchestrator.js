@@ -2,37 +2,37 @@ import { generateText, isStepCount } from "ai";
 import { buildSystemPrompt } from "../base-de-conocimiento/prompts.js";
 import { AllProvidersFailedError } from "../modelo/errors.js";
 import { sanitizePlainText } from "../modelo/textUtils.js";
-import { RagError } from "../tools/errors.js";
+import { ToolServiceError } from "../tools/errors.js";
 import { RAG_TOOL_NAME } from "../tools/ragTool.js";
 
 const SAFE_EMPTY_REPLY =
   "No tengo información disponible para responder a tu consulta en este momento.";
 
 /**
- * Busca recursivamente un RagError dentro de errores envueltos o partes tool-error del SDK.
+ * Busca recursivamente un ToolServiceError (RagError o CatalogError) dentro de errores envueltos o partes tool-error del SDK.
  */
-export function findRagError(error) {
+export function findToolServiceError(error) {
   if (!error) {
     return null;
   }
-  if (error instanceof RagError) {
+  if (error instanceof ToolServiceError) {
     return error;
   }
   if (error.cause) {
-    const fromCause = findRagError(error.cause);
+    const fromCause = findToolServiceError(error.cause);
     if (fromCause) {
       return fromCause;
     }
   }
   if (error.lastError) {
-    const fromLast = findRagError(error.lastError);
+    const fromLast = findToolServiceError(error.lastError);
     if (fromLast) {
       return fromLast;
     }
   }
   if (Array.isArray(error.errors)) {
     for (const item of error.errors) {
-      const fromItem = findRagError(item);
+      const fromItem = findToolServiceError(item);
       if (fromItem) {
         return fromItem;
       }
@@ -41,15 +41,17 @@ export function findRagError(error) {
   return null;
 }
 
-function findRagErrorInSteps(result) {
+export const findRagError = findToolServiceError;
+
+function findToolServiceErrorInSteps(result) {
   const steps = Array.isArray(result?.steps) ? result.steps : [];
   for (const step of steps) {
     const content = Array.isArray(step?.content) ? step.content : [];
     for (const part of content) {
       if (part?.type === "tool-error") {
-        const ragErr = findRagError(part.error);
-        if (ragErr) {
-          return ragErr;
+        const toolErr = findToolServiceError(part.error);
+        if (toolErr) {
+          return toolErr;
         }
       }
     }
@@ -58,11 +60,11 @@ function findRagErrorInSteps(result) {
 }
 
 export function stopOnSingleRagCall({ steps }) {
-  if (!Array.isArray(steps) || steps.length === 0) {
+  if (!Array.isArray(steps) || steps.length !== 1) {
     return false;
   }
-  const lastStep = steps[steps.length - 1];
-  const toolCalls = Array.isArray(lastStep?.toolCalls) ? lastStep.toolCalls : [];
+  const firstStep = steps[0];
+  const toolCalls = Array.isArray(firstStep?.toolCalls) ? firstStep.toolCalls : [];
   return toolCalls.length === 1 && toolCalls[0]?.toolName === RAG_TOOL_NAME;
 }
 
@@ -149,9 +151,9 @@ export class AgentOrchestrator {
         selectedCandidate = candidate;
         break;
       } catch (err) {
-        const ragErr = findRagError(err);
-        if (ragErr) {
-          throw ragErr;
+        const toolServiceErr = findToolServiceError(err);
+        if (toolServiceErr) {
+          throw toolServiceErr;
         }
         providerErrors.push({ provider: candidate.name, error: err });
       }
@@ -164,9 +166,9 @@ export class AgentOrchestrator {
       );
     }
 
-    const ragToolError = findRagErrorInSteps(result);
-    if (ragToolError) {
-      throw ragToolError;
+    const stepToolError = findToolServiceErrorInSteps(result);
+    if (stepToolError) {
+      throw stepToolError;
     }
 
     const usedFallback = providerErrors.length > 0;

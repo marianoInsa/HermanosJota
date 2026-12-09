@@ -57,6 +57,8 @@ services:
       TRUST_PROXY: "1"
       AGENT_MODEL_PROVIDER: "mock"
       RAG_MOCK_MODE: "true"
+      BACKEND_API_URL: "http://backend:4000"
+      CATALOG_CACHE_TTL_MS: "0"
       CORS_ORIGINS: "http://localhost:8080,http://client:8080"
       RATE_LIMIT_MAX_REQUESTS: "60"
     healthcheck:
